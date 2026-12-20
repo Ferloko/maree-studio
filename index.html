@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f0e7">
+  <meta name="description" content="Mareé Studio — diseño y decoración de interiores. Espacios que reflejan tu historia.">
+  <title>Mareé Studio | Diseño de interiores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@400;500;600&family=Parisienne&display=swap" rel="stylesheet">
+  <style>
+    :root{--paper:#f7f2e9;--ink:#273f4d;--blue:#66879a;--blue2:#dce8eb;--sand:#e9ddca;--sage:#aab7a0;--white:#fffdf8;--line:#d7d0c4}
+    *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif;line-height:1.65}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.2;background-image:radial-gradient(#b6a995 .65px,transparent .65px);background-size:8px 8px}
+    a{color:inherit;text-decoration:none}.wrap{width:min(1160px,90%);margin:auto}.eyebrow{font-size:.72rem;letter-spacing:.28em;text-transform:uppercase;color:var(--blue);font-weight:600}.script{font-family:'Parisienne',cursive;font-weight:400}.serif{font-family:'Playfair Display',serif;font-weight:400}
+    header{position:sticky;top:0;z-index:10;background:rgba(247,242,233,.94);backdrop-filter:blur(12px);border-bottom:1px solid rgba(215,208,196,.75)}.nav{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;letter-spacing:.22em;font-family:'Playfair Display',serif;font-size:1.1rem}.shell{font-size:1.8rem;color:var(--blue)}.brand small{display:block;font:500 .58rem 'DM Sans',sans-serif;letter-spacing:.48em;text-align:center;margin-top:-4px}.links{display:flex;gap:30px;align-items:center;font-size:.86rem}.links a{transition:color .2s}.links a:hover{color:var(--blue)}.menu{display:none;border:1px solid var(--line);background:transparent;border-radius:50%;width:42px;height:42px;color:var(--ink);font-size:1.2rem}
+    .hero{padding:58px 0 76px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;right:-100px;top:20px;width:420px;height:420px;background:radial-gradient(ellipse,var(--blue2),transparent 68%);opacity:.7;z-index:-1}.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}.hero-art{position:relative}.hero-art img{width:100%;height:540px;object-fit:cover;object-position:center 28%;border-radius:48% 48% 8px 8px;box-shadow:0 18px 50px #526b7620}.hero-art:before{content:"";position:absolute;inset:18px -18px -18px 18px;border:1px solid #9eb3bb;border-radius:48% 48% 8px 8px;z-index:-1}.hero-copy{text-align:center;padding:28px 0}.hero-copy .shell-mark{font-size:2rem;color:var(--blue)}h1{font:400 clamp(3.5rem,7vw,6.2rem)/.95 'Parisienne',cursive;margin:8px 0 12px;color:#34566a}.subhead{font:400 .9rem 'Playfair Display',serif;letter-spacing:.34em;text-transform:uppercase}.brush{margin:28px auto 24px;max-width:430px;padding:13px 20px;background:linear-gradient(95deg,transparent,#d5e2e5 10%,#c5d8de 88%,transparent);font:italic 1.35rem 'Playfair Display',serif}.intro{max-width:440px;margin:0 auto 28px;color:#61717a}.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:13px 24px;border:1px solid var(--ink);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;transition:.2s}.btn:hover{background:var(--ink);color:white}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn.primary:hover{background:#496c7f}
+    section{padding:76px 0}.section-head{text-align:center;margin-bottom:38px}.section-head h2{font:400 clamp(2rem,4vw,3rem) 'Playfair Display',serif;margin:8px 0}.section-head p{color:#738087;margin:0}.services{background:rgba(220,232,235,.42);border-top:1px solid #d8e1e1;border-bottom:1px solid #d8e1e1}.service-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.service{padding:22px 24px;text-align:center;border-right:1px solid var(--line)}.service:last-child{border:0}.service .icon{font-size:2rem;color:var(--blue)}.service h3{font:400 1.15rem 'Playfair Display',serif;margin:12px 0 7px}.service p{font-size:.88rem;color:#69777c;margin:0}
+    .projects-viewport{overflow:hidden;width:100%}.projects-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.projects-grid.projects-track{display:flex;gap:22px;transition:transform .8s ease;will-change:transform}.projects-track .project{flex:0 0 calc((100% - 44px)/3);min-width:0}.project{background:var(--white);padding:10px 10px 18px;box-shadow:0 8px 24px #435a6410}.project img{display:block;width:100%;height:260px;object-fit:cover}.project h3{font:400 1.25rem 'Playfair Display',serif;margin:14px 10px 2px}.project p{font-size:.82rem;color:#718087;margin:0 10px}.note{text-align:center;color:#77848a;font-size:.78rem;margin-top:22px}
+    .about{background:linear-gradient(110deg,#e8e1d5 0%,#f7f2e9 56%,#e1eaeb 100%)}.about-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:8%;align-items:center}.about-art{min-height:380px;display:grid;place-items:center;position:relative}.about-art img{width:min(330px,85%);height:380px;object-fit:cover;object-position:center 25%;border-radius:48% 48% 8px 8px;box-shadow:0 14px 35px #425a641c}.about-copy h2{font:400 clamp(2rem,4vw,3rem) 'Playfair Display',serif;margin:8px 0 18px}.about-copy p{color:#5f6d73}.signature{font:2.4rem 'Parisienne',cursive;color:var(--blue);margin-top:16px}
+    .contact{padding:82px 0}.contact-panel{background:linear-gradient(110deg,#dce8eb,#e9e4d9);padding:54px 28px;text-align:center;position:relative;overflow:hidden}.contact-panel:before,.contact-panel:after{content:"✧";position:absolute;font-size:8rem;color:#fff8;top:-38px}.contact-panel:before{left:5%}.contact-panel:after{right:5%;top:auto;bottom:-55px}.contact-panel h2{font:400 clamp(2rem,4vw,3.1rem) 'Playfair Display',serif;margin:8px 0}.contact-panel p{max-width:540px;margin:0 auto 24px;color:#52656e}.contact-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+    footer{padding:30px 0;border-top:1px solid var(--line);text-align:center;color:#748087;font-size:.78rem}footer .brand{justify-content:center;margin-bottom:12px}
+    @media(max-width:760px){.nav{min-height:68px}.menu{display:block}.links{display:none;position:absolute;top:68px;left:0;right:0;padding:18px 5%;background:var(--paper);border-bottom:1px solid var(--line);flex-direction:column;gap:16px}.links.open{display:flex}.hero{padding:34px 0 55px}.hero-grid{grid-template-columns:1fr;gap:34px}.hero-art{width:min(420px,88%);margin:auto}.hero-art img{height:420px}.hero-copy{padding:0}.service-grid{grid-template-columns:1fr 1fr}.service:nth-child(2){border-right:0}.service:nth-child(-n+2){border-bottom:1px solid var(--line)}.projects-grid:not(.projects-track){grid-template-columns:1fr;max-width:480px;margin:auto}.projects-track .project{flex-basis:100%}.project img{height:260px}.about-grid{grid-template-columns:1fr;gap:28px}.about-art{min-height:320px}.about-art img{height:320px}.about-copy{text-align:center}.contact-panel{padding:44px 20px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  
+  .post-gallery{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;background:#e9e4db;border-radius:4px;margin-bottom:14px}
+  .post-gallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.025);transition:opacity 1.15s ease,transform 4.5s ease;will-change:opacity,transform}
+  .post-gallery img.is-active{opacity:1;transform:scale(1)}
+  .project-gallery{position:relative;width:100%;height:260px;overflow:hidden;background:#e9e4db;margin-bottom:0}
+  .project-gallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.025);transition:opacity 1.15s ease,transform 4.5s ease;will-change:opacity,transform}
+  .project-gallery img.is-active{opacity:1;transform:scale(1)}
+  @media(prefers-reduced-motion:reduce){.project-gallery img{transition:none;transform:none}}
+  @media(prefers-reduced-motion:reduce){.post-gallery img{transition:none;transform:none}}
+  .project{cursor:pointer;transition:transform .25s,box-shadow .25s}.project:hover{transform:translateY(-4px);box-shadow:0 14px 30px #435a6420}.project:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+  .project-modal{position:fixed;inset:0;z-index:50;background:#172b35cc;display:none;align-items:center;justify-content:center;padding:22px;backdrop-filter:blur(5px)}.project-modal.open{display:flex}.project-modal-panel{position:relative;width:min(900px,100%);max-height:92vh;overflow:auto;background:var(--paper);padding:24px;box-shadow:0 20px 70px #10212b55;animation:modalIn .28s ease}.project-modal-close{position:absolute;right:14px;top:12px;border:0;background:#fffdf0dd;color:var(--ink);width:40px;height:40px;border-radius:50%;font-size:1.4rem;cursor:pointer;z-index:2}.project-modal-gallery{position:relative;height:min(56vh,480px);background:#e9e4db;overflow:hidden}.project-modal-gallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .8s ease,transform 4.2s ease;transform:scale(1.02)}.project-modal-gallery img.is-active{opacity:1;transform:scale(1)}.project-modal-nav{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 12px;pointer-events:none}.project-modal-nav button{pointer-events:auto;border:0;border-radius:50%;width:42px;height:42px;background:#fffdf0dd;color:var(--ink);font-size:1.3rem;cursor:pointer}.project-modal-count{text-align:right;font-size:.75rem;color:#738087;margin:8px 0}.project-modal h2{font:400 clamp(1.7rem,4vw,2.4rem) 'Playfair Display',serif;margin:12px 0 4px}.project-modal-summary{color:var(--blue);font-size:.85rem}.project-modal-detail{white-space:pre-wrap;color:#5f6d73;margin-top:14px}@keyframes modalIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media(max-width:600px){.project-modal{padding:10px}.project-modal-panel{padding:14px}.project-modal-gallery{height:42vh}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="#inicio" aria-label="Mareé Studio, inicio"><span class="shell">♧</span><span>MAREÉ<small>STUDIO</small></span></a>
+  <button class="menu" id="menuBtn" aria-label="Abrir menú" aria-expanded="false">☰</button>
+  <nav class="links" id="navLinks"><a href="#inicio">Inicio</a><a href="#astrid">Sobre Astrid</a><a href="#servicios">Servicios</a><a href="#proyectos">Proyectos</a><a href="#contacto">Contacto</a></nav>
+</div></header>
+<main>
+  <section class="hero" id="inicio"><div class="wrap hero-grid">
+    <div class="hero-art"><img src="assets/astrid-acuarela.png" alt="Ilustración en acuarela de Astrid dibujando un proyecto de interiorismo en su libreta"></div>
+    <div class="hero-copy"><div class="shell-mark">⌁ ❧ ⌁</div><div class="eyebrow">Diseño de interiores</div><h1>Mareé Studio</h1><div class="subhead">Espacios con identidad</div><div class="brush">El arte de crear espacios con alma.</div><p class="intro">Diseñamos ambientes que invitan a quedarse. Una mirada sensible, natural y atemporal inspirada en la calma del mar.</p><a class="btn" href="#proyectos">Conocé nuestro trabajo <span>→</span></a></div>
+  </div></section>
+  <section class="services" id="servicios"><div class="wrap"><div class="section-head"><div class="eyebrow">Lo que hacemos</div><h2>Nuestros servicios</h2><p>Ideas pensadas para transformar tu manera de habitar.</p></div>
+    <div class="service-grid">
+      <article class="service"><div class="icon">⌂</div><h3>Diseño y planificación</h3><p>Distribución y aprovechamiento de cada espacio.</p></article>
+      <article class="service"><div class="icon">♧</div><h3>Mobiliario y decoración</h3><p>Selección de piezas, materiales, textiles y detalles.</p></article>
+      <article class="service"><div class="icon">✧</div><h3>Asesoría de estilo</h3><p>Paletas, iluminación y atmósferas que hablan de vos.</p></article>
+      <article class="service"><div class="icon">⌂</div><h3>Diseño integral</h3><p>Una mirada completa para hogares y espacios de trabajo.</p></article>
+    </div></div></section>
+  <section id="proyectos"><div class="wrap"><div class="section-head"><div class="eyebrow">Una mirada a nuestro universo</div><h2>Proyectos destacados</h2><p>Inspiración costera, texturas naturales y luz en cada rincón.</p></div>
+    <div class="projects-viewport"><div class="projects-grid">
+      <article class="project"><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=85" alt="Living luminoso en tonos naturales" loading="lazy"><h3>Calma junto al mar</h3><p>Living · Texturas naturales · Luz suave</p></article>
+      <article class="project"><img src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=900&q=85" alt="Dormitorio sereno de tonos claros" loading="lazy"><h3>Refugio sereno</h3><p>Dormitorio · Tonos arena · Simplicidad</p></article>
+      <article class="project"><img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85" alt="Interior contemporáneo con materiales cálidos" loading="lazy"><h3>Esencia natural</h3><p>Espacio integrado · Madera · Verde</p></article>
+    </div></div><p class="note">Imágenes ilustrativas para la maqueta. Se pueden reemplazar por proyectos reales de Astrid.</p>
+  </div></section>
+  <section id="novedades"><div class="wrap"><div class="section-head"><div class="eyebrow">Diario del estudio</div><h2>Novedades</h2><p>Ideas, procesos y noticias de Mareé Studio.</p></div><div class="projects-grid" id="publicPosts"><p class="note">Próximamente, novedades del estudio.</p></div></div></section>
+  <section class="about" id="astrid"><div class="wrap about-grid"><div class="about-art"><img src="assets/astrid-acuarela.png" alt="Astrid inspirándose y dibujando en su libreta" loading="lazy"></div><div class="about-copy"><div class="eyebrow">Detrás de Mareé</div><h2>Hola, soy Astrid.</h2><p>Soy Astrid Williams, diseñadora de interiores y fundadora de Mareé Studio. Me inspira la belleza de lo simple: la luz natural, las texturas nobles, los colores suaves y esos pequeños detalles que convierten una casa en un hogar.</p><p>Creo en los espacios que cuentan historias y acompañan la vida cotidiana. Mi objetivo es escuchar tus ideas y transformarlas en ambientes cálidos, funcionales y con identidad propia.</p><div class="signature">Astrid Williams</div></div></div></section>
+  <section class="contact" id="contacto"><div class="wrap"><div class="contact-panel"><div class="eyebrow">Hagamos algo hermoso</div><h2>¿Tenés un proyecto en mente?</h2><p>Contame qué espacio soñás y empecemos a darle forma. Estoy para ayudarte a encontrar su mejor versión.</p><div class="contact-actions"><a class="btn primary" href="mailto:TU_EMAIL@EJEMPLO.COM?subject=Consulta%20para%20Mare%C3%A9%20Studio">Escribime por email ↗</a><a class="btn" href="https://face-es.gta.world/profile/astrid" target="_blank" rel="noopener">Facebrowser de Astrid ↗</a></div><form id="contactForm" style="max-width:620px;margin:28px auto 0;text-align:left"><div class="field"><label for="contactName">Tu nombre</label><input id="contactName" required maxlength="90" style="width:100%;padding:12px;border:1px solid #d7d0c4;background:#fffdf8"></div><div class="field"><label for="contactPhone">Tu teléfono</label><input id="contactPhone" type="tel" required maxlength="40" autocomplete="tel" placeholder="Ej. +54 9 11 1234-5678" style="width:100%;padding:12px;border:1px solid #d7d0c4;background:#fffdf8"></div><div class="field"><label for="contactEmail">Tu email <span style="font-weight:400;opacity:.7">(opcional)</span></label><input id="contactEmail" type="email" maxlength="160" autocomplete="email" style="width:100%;padding:12px;border:1px solid #d7d0c4;background:#fffdf8"></div><div class="field"><label for="contactSubject">Asunto</label><input id="contactSubject" maxlength="120" style="width:100%;padding:12px;border:1px solid #d7d0c4;background:#fffdf8"></div><div class="field"><label for="contactMessage">Contame sobre tu proyecto</label><textarea id="contactMessage" required maxlength="3000" style="width:100%;padding:12px;border:1px solid #d7d0c4;background:#fffdf8;min-height:120px"></textarea></div><button class="btn primary" type="submit">Enviar consulta</button><p id="contactStatus" role="status" style="font-size:.85rem"></p></form><p style="font-size:.75rem;margin-top:18px">Visitá el perfil de Astrid en Facebrowser o escribime por email.</p></div></div></section>
+</main>
+<div class="project-modal" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+  <div class="project-modal-panel"><button class="project-modal-close" id="projectModalClose" aria-label="Cerrar">×</button><div class="project-modal-gallery" id="projectModalGallery"><div class="project-modal-nav"><button id="projectPrev" aria-label="Imagen anterior">‹</button><button id="projectNext" aria-label="Imagen siguiente">›</button></div></div><div class="project-modal-count" id="projectModalCount"></div><div class="eyebrow">Proyecto Mareé Studio</div><h2 id="projectModalTitle"></h2><div class="project-modal-summary" id="projectModalSummary"></div><p class="project-modal-detail" id="projectModalDetail"></p></div>
+</div>
+<footer><div class="wrap"><a class="brand" href="#inicio"><span class="shell">♧</span><span>MAREÉ<small>STUDIO</small></span></a><div>El arte de crear espacios con alma.</div><div style="margin-top:10px">© <span id="year"></span> Mareé Studio · Astrid Williams</div></div></footer>
+<script>
+  const menuBtn=document.getElementById('menuBtn');const navLinks=document.getElementById('navLinks');
+  menuBtn.addEventListener('click',()=>{const open=navLinks.classList.toggle('open');menuBtn.setAttribute('aria-expanded',String(open));menuBtn.textContent=open?'×':'☰'});
+  navLinks.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{navLinks.classList.remove('open');menuBtn.setAttribute('aria-expanded','false');menuBtn.textContent='☰'}));
+  document.getElementById('year').textContent=new Date().getFullYear();
+</script>
+<script src="maree-data.js"></script>
+<script>
+function escapeHtml(value=''){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+let projectCarouselTimer=null;
+let projectGalleryTimer=null;
+let lastProjectsSignature='';
+function renderPublicProjects(projects){
+  const viewport=document.querySelector('#proyectos .projects-viewport');
+  if(!viewport||!Array.isArray(projects))return;
+  const signature=JSON.stringify(projects);
+  if(signature===lastProjectsSignature)return;
+  lastProjectsSignature=signature;
+  window.__mareeProjects=projects;
+  if(projectCarouselTimer){clearInterval(projectCarouselTimer);projectCarouselTimer=null;}
+  const grid=viewport.querySelector('.projects-grid');
+  const clean=projects.map(p=>{const imgs=Array.isArray(p.images)?p.images:(p.image?[p.image]:[]);const gallery=imgs.length?`<div class="project-gallery" aria-label="Galería de imágenes">${imgs.map((src,j)=>`<img src="${String(src).replace(/["<>]/g,'')}" alt="Imagen ${j+1} de ${escapeHtml(p.title||'el proyecto')}" loading="lazy" class="${j===0?'is-active':''}" style="object-position:${escapeHtml(p.position||'center')}">`).join('')}</div>`:'';return `<article class="project" tabindex="0" role="button" aria-label="Ver proyecto ${escapeHtml(p.title||'')}" data-project-index="${projects.indexOf(p)}">${gallery}<h3>${escapeHtml(p.title||'')}</h3><p>${escapeHtml(p.description||'')}</p></article>`;});
+  if(projectGalleryTimer){clearInterval(projectGalleryTimer);projectGalleryTimer=null;}
+  if(!projects.length){grid.className='projects-grid';grid.style.transform='';grid.innerHTML='<p class="note">Próximamente, nuevos proyectos de Mareé Studio.</p>';return;}
+  grid.style.transform='';
+  if(projects.length<=3){grid.className='projects-grid';grid.innerHTML=clean.join('');return;}
+  grid.className='projects-grid projects-track';
+  grid.innerHTML=clean.concat(clean.slice(0,3)).join('');
+  let index=0;
+  const step=()=>{
+    const first=grid.querySelector('.project');
+    if(!first)return;
+    const distance=first.getBoundingClientRect().width+22;
+    grid.style.transform=`translateX(${-index*distance}px)`;
+  };
+  projectCarouselTimer=setInterval(()=>{
+    index++;
+    grid.style.transition='transform .8s ease';
+    step();
+    if(index===projects.length){
+      setTimeout(()=>{grid.style.transition='none';index=0;grid.style.transform='translateX(0)';},850);
+    }
+  },3200);
+}
+let openedProject=null,modalImageIndex=0,modalTimer=null;
+function showModalImage(){const box=document.getElementById('projectModalGallery');box.querySelectorAll('img').forEach((img,i)=>img.classList.toggle('is-active',i===modalImageIndex));document.getElementById('projectModalCount').textContent=openedProject&&openedProject.images.length>1?`${modalImageIndex+1} / ${openedProject.images.length}`:'';}
+function openProject(project){openedProject={...project,images:Array.isArray(project.images)?project.images:(project.image?[project.image]:[])};modalImageIndex=0;const box=document.getElementById('projectModalGallery');box.querySelectorAll('img').forEach(img=>img.remove());const nav=box.querySelector('.project-modal-nav');openedProject.images.forEach((src,i)=>{const img=document.createElement('img');img.src=src;img.alt=`${project.title||'Proyecto'} — imagen ${i+1}`;if(i===0)img.classList.add('is-active');box.insertBefore(img,nav);});nav.style.display=openedProject.images.length>1?'flex':'none';document.getElementById('projectModalTitle').textContent=project.title||'Proyecto';document.getElementById('projectModalSummary').textContent=project.description||'';document.getElementById('projectModalDetail').textContent=project.detail||'En este proyecto, Mareé Studio trabajó en la selección de materiales, la paleta de colores y la composición del espacio.';document.getElementById('projectModal').classList.add('open');document.body.style.overflow='hidden';showModalImage();if(modalTimer)clearInterval(modalTimer);if(openedProject.images.length>1)modalTimer=setInterval(()=>{modalImageIndex=(modalImageIndex+1)%openedProject.images.length;showModalImage();},4200);document.getElementById('projectModalClose').focus();}
+function closeProject(){document.getElementById('projectModal').classList.remove('open');document.body.style.overflow='';if(modalTimer)clearInterval(modalTimer);modalTimer=null;}
+document.addEventListener('click',e=>{const card=e.target.closest('.project[data-project-index]');if(card){const idx=Number(card.dataset.projectIndex);const data=window.__mareeProjects||[];if(data[idx])openProject(data[idx]);}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProject();const card=e.target.closest&&e.target.closest('.project[data-project-index]');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const data=window.__mareeProjects||[];if(data[Number(card.dataset.projectIndex)])openProject(data[Number(card.dataset.projectIndex)]);}});
+document.getElementById('projectModalClose').onclick=closeProject;document.getElementById('projectModal').addEventListener('click',e=>{if(e.target.id==='projectModal')closeProject();});document.getElementById('projectPrev').onclick=()=>{if(openedProject&&openedProject.images.length){modalImageIndex=(modalImageIndex-1+openedProject.images.length)%openedProject.images.length;showModalImage();}};document.getElementById('projectNext').onclick=()=>{if(openedProject&&openedProject.images.length){modalImageIndex=(modalImageIndex+1)%openedProject.images.length;showModalImage();}};
+(async()=>{
+  try {
+    const data=await MareeStore.read();
+    if(!data)return;
+    const text=(selector,value)=>{const el=document.querySelector(selector);if(el&&value!==undefined)el.textContent=value;};
+    const attr=(selector,name,value)=>{const el=document.querySelector(selector);if(el&&value)el.setAttribute(name,value);};
+    const brandNode=document.querySelector('.brand span:not(.shell)');if(brandNode)brandNode.childNodes[0].textContent=(data.brand||'Mareé Studio').replace(/\s*Studio\s*$/i,'').toUpperCase();
+    text('.hero-copy h1',data.brand||'Mareé Studio');
+    text('.brush',data.tagline||'El arte de crear espacios con alma.');
+    text('.intro',data.intro||'');
+    text('.about-copy h2',data.aboutTitle||'Hola, soy Astrid.');
+    const about=document.querySelector('.about-copy');
+    if(about&&data.aboutText){const ps=data.aboutText.split(/\n\s*\n/);about.querySelectorAll('p').forEach((p,i)=>p.textContent=ps[i]||'');}
+    if(data.heroImage){document.querySelectorAll('.hero-art img,.about-art img').forEach(img=>img.src=data.heroImage);}
+    renderPublicProjects(data.projects);
+    window.addEventListener('maree-content-updated', async()=>{const latest=await MareeStore.get();renderPublicProjects(latest.projects);});
+    if(data.email){const mail=document.querySelector('.contact-actions a[href^="mailto:"]');if(mail)mail.href='mailto:'+data.email+'?subject=Consulta%20para%20Mare%C3%A9%20Studio';}
+    if(data.facebook){const fb=document.querySelector('.contact-actions a[href*="face-es.gta.world"]');if(fb)fb.href=data.facebook;}
+  } catch(e){console.warn('No se pudo cargar la personalización local de Mareé Studio.',e);}
+})();
+</script>
+<script>
+// Mantiene la portada sincronizada cuando se editan proyectos desde admin.html.
+(async()=>{
+  const refresh=async()=>{try{const latest=await MareeStore.get();renderPublicProjects(latest.projects);}catch(e){console.warn('No se pudieron actualizar los proyectos',e);}};
+  if('BroadcastChannel' in window){const channel=new BroadcastChannel('maree-studio-updates');channel.onmessage=refresh;}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+  setInterval(refresh,2500);
+})();
+</script>
+
+<script>
+let postSlideTimer=null;
+function renderPublicPosts(data){const box=document.getElementById('publicPosts');if(!box)return;const posts=(Array.isArray(data.posts)?data.posts:[]).filter(p=>p.published);if(postSlideTimer){clearInterval(postSlideTimer);postSlideTimer=null;}if(!posts.length){box.innerHTML='<p class="note">Próximamente, novedades del estudio.</p>';return;}box.innerHTML=posts.map((p,i)=>{const imgs=Array.isArray(p.images)?p.images:(p.image?[p.image]:[]);const gallery=imgs.length?`<div class="post-gallery" aria-label="Galería de imágenes">${imgs.map((src,j)=>`<img src="${String(src).replace(/["<>]/g,'')}" alt="Imagen ${j+1} de ${escapeHtml(p.title||'la publicación')}" loading="lazy" class="${j===0?'is-active':''}">`).join('')}</div>`:'';return `<article class="project">${gallery}<h3>${escapeHtml(p.title||'')}</h3><p>${escapeHtml(p.body||'')}</p></article>`;}).join('');let tick=0;postSlideTimer=setInterval(()=>{box.querySelectorAll('.post-gallery').forEach(g=>{const imgs=g.querySelectorAll('img');if(imgs.length<2)return;const next=(Number(g.dataset.active||0)+1)%imgs.length;imgs.forEach((img,j)=>img.classList.toggle('is-active',j===next));g.dataset.active=String(next);});},4200);}
+(async()=>{try{const d=await MareeStore.get();renderPublicPosts(d||{});if('BroadcastChannel' in window){const channel=new BroadcastChannel('maree-studio-updates');channel.onmessage=async()=>{try{renderPublicPosts(await MareeStore.get()||{});}catch(e){console.warn(e);}};}document.addEventListener('visibilitychange',async()=>{if(!document.hidden)try{renderPublicPosts(await MareeStore.get()||{});}catch(e){}});}catch(e){console.warn(e)}
+const form=document.getElementById('contactForm');if(form)form.addEventListener('submit',async e=>{e.preventDefault();const msg={id:'m'+Date.now(),name:document.getElementById('contactName').value.trim(),phone:document.getElementById('contactPhone').value.trim(),email:document.getElementById('contactEmail').value.trim(),subject:document.getElementById('contactSubject').value.trim(),message:document.getElementById('contactMessage').value.trim(),date:new Date().toISOString(),read:false};try{const all=await MareeStore.readMessages();all.push(msg);await MareeStore.writeMessages(all);form.reset();document.getElementById('contactStatus').textContent='Gracias. Tu consulta quedó registrada.';}catch(err){document.getElementById('contactStatus').textContent='No se pudo enviar en esta versión local.';}});})();
+</script>
+</body></html>
