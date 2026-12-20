@@ -1,0 +1,68 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtempSync,rmSync,readFileSync,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {once} from 'node:events';
+import {randomUUID} from 'node:crypto';
+const root=existsSync('public/index.html')?'./public/':'./';
+const {defaults}=await import(root+'maree-data.js');
+const dir=mkdtempSync(tmpdir()+'/maree-test-');
+const password=randomUUID();
+const port=32000+Math.floor(Math.random()*8000);
+const base='http://127.0.0.1:'+port+'/';
+const auth={authorization:'Basic '+Buffer.from('astrid:'+password).toString('base64')};
+function start(){
+  const p=spawn(process.execPath,['server.mjs'],{env:{...process.env,MAREE_DATA:dir,MAREE_ADMIN_PASSWORD:password,PORT:String(port)}});
+  return p;
+}
+function request(path,body,admin=false,method=body?'POST':'GET'){
+  return fetch(base+'api/'+path,{headers:{...(admin?auth:{}),'content-type':'application/json'},body:JSON.stringify(body),method});
+}
+test('Mareé Studio',async t=>{
+  let p=start();
+  t.after(()=>{p.kill();rmSync(dir,{recursive:true,force:true})});
+  await once(p.stdout,'data');
+  await t.test('Sitio, imágenes y panel',async()=>{
+    for(const file of ['','assets/concha.svg',defaults.heroImage,...defaults.projects.flatMap(p=>p.images)])assert.equal((await fetch(base+file)).status,200);
+    assert.equal((await fetch(base+'admin.html')).status,401);
+    assert.equal((await fetch(base+'admin.html',{headers:auth})).status,200);
+    assert.equal((await request('admin')).status,403);
+    assert.equal((await request('save',{content:defaults,version:0})).status,403);
+  });
+  await t.test('Borradores, programación, historial y edición concurrente',async()=>{
+    const site=structuredClone(defaults);
+    site.posts[0].published=false;site.posts[1].date='2099-12-10T12:00:00Z';
+    assert.equal((await request('save',{content:site,version:0},true)).status,200);
+    assert.equal((await request('save',{content:site,version:0},true)).status,409);
+    assert.equal((await (await request('site')).json()).content.posts.length,1);
+    site.posts=[];
+    assert.equal((await request('save',{content:site,version:1},true)).status,200);
+    assert.deepEqual((await (await request('site')).json()).content.posts,[]);
+    assert.equal((await (await request('history/1',undefined,true)).json()).posts.length,3);
+  });
+  await t.test('Fotos de clientes privadas y fotos del catálogo disponibles',async()=>{
+    const body=readFileSync(root+'assets/cocina.webp');
+    for(const path of ['reference','upload']){
+      const r=await fetch(base+'api/'+path,{method:'POST',body,headers:path==='upload'?auth:{}});
+      assert.equal(r.status,201);
+      const {id}=await r.json();
+      assert.equal((await request('media/'+id)).status,path==='upload'?200:404);
+      const file=await request('media/'+id,undefined,true);
+      assert.deepEqual(Buffer.from(await file.arrayBuffer()),body);
+    }
+  });
+  await t.test('Consulta del visitante, bandeja y presupuesto persistente',async()=>{
+    const b={name:'Prueba',email:'',phone:'0000',style:'',budget:'400',location:'',type:'Casa',message:'Consulta',photos:[]};
+    assert.equal((await request('inquiries',{...b,name:''})).status,400);
+    assert.equal((await request('inquiries',b)).status,201);
+    assert.equal((await request('inquiries')).status,403);
+    const [m]=await (await request('inquiries',undefined,true)).json();
+    assert.deepEqual(m.info,b);
+    assert.equal((await request('inquiries',{id:m.id,status:'En revisión',quote:'500'},true,'PATCH')).status,200);
+    p.kill();await once(p,'exit');p=start();await once(p.stdout,'data');
+    const [after]=await (await request('inquiries',undefined,true)).json();
+    assert.equal(after.quote,'500');assert.equal(after.status,'En revisión');
+    assert.equal((await (await request('admin',undefined,true)).json()).version,2);
+  });
+});

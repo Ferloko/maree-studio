@@ -1,0 +1,34 @@
+body{background:#f4f3ed}
+header{gap:20px;padding:0 5vw}
+header .text{margin-left:auto}
+main{width:min(1100px,90%);margin:50px auto}
+h1{font-size:clamp(46px,6vw,72px);margin:12px 0 30px}
+h2{font-size:36px}
+h3{font-size:29px;margin:0 0 12px}
+#tabs,.tools,.media,.stats{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#tabs{border-bottom:1px solid var(--line);gap:10px 24px}
+#tabs button{border-bottom:3px solid transparent;padding:8px 0}
+#tabs button[aria-pressed=true]{border-color:var(--blue);font-weight:bold}
+#notice{display:block;margin:22px 0;font-size:15px}
+#notice.error,#feedback{color:#96351d}
+#panel>article,.stats button{padding:clamp(18px,3vw,38px);margin-bottom:18px;background:#fffefa;border:1px solid var(--line)}
+.stats button{flex:1;min-width:140px;text-align:left}
+.stats b{display:block;font:500 52px var(--serif)}
+.stats button:hover{background:var(--wash)}
+.tools{margin:14px 0}
+.tools strong{margin-right:auto}
+.tools button,.tools label,.media button,#library button{border:1px solid var(--line);padding:7px 14px;font-size:14px;cursor:pointer}
+.tools button:hover,.tools label:hover,.media button:hover,#library button:hover{border-color:var(--blue);background:var(--wash)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:20px 0}
+label{display:block;font-size:14px}
+input,textarea,select{margin-top:4px;border:1px solid var(--line);padding:9px;background-color:white}
+input[type=checkbox]{width:auto;display:inline-block;margin-right:10px}
+.media img,.media button{width:110px;height:84px;padding:0}
+.media button{height:auto;padding:6px}
+.media div{display:grid;gap:4px}
+#library{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px}
+#library button{padding:4px}
+#library img{height:120px}
+p{white-space:pre-line;overflow-wrap:anywhere;max-width:none}
+.btn{min-height:42px;padding:0 22px}
+@media(max-width:650px){header{gap:12px}header .text{margin-right:0;font-size:14px}.btn{padding:0 14px}.fields{grid-template-columns:1fr}#tabs{gap:4px 16px}.logo img{display:none}}

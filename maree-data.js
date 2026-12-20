@@ -1,33 +1,30 @@
-/* Mareé Studio — almacenamiento local para la primera versión editable.
-   Los cambios se guardan en este navegador mediante IndexedDB. */
-(() => {
-  const DB_NAME = 'maree-studio-editor';
-  const STORE = 'content';
-  const KEY = 'site';
-  const defaults = {
-    brand: 'Mareé Studio',
-    tagline: 'El arte de crear espacios con alma.',
-    intro: 'Diseñamos ambientes que invitan a quedarse. Una mirada sensible, natural y atemporal inspirada en la calma del mar.',
-    aboutTitle: 'Hola, soy Astrid.',
-    aboutText: 'Soy Astrid Williams, diseñadora de interiores y fundadora de Mareé Studio. Me inspira la belleza de lo simple: la luz natural, las texturas nobles, los colores suaves y esos pequeños detalles que convierten una casa en un hogar.\n\nCreo en los espacios que cuentan historias y acompañan la vida cotidiana. Mi objetivo es escuchar tus ideas y transformarlas en ambientes cálidos, funcionales y con identidad propia.',
-    heroImage: 'assets/astrid-acuarela.png',
-    email: '',
-    facebook: 'https://face-es.gta.world/profile/astrid',
-    posts: [
-      {id:'n1',title:'Una nueva etapa para Mareé Studio',category:'Desde el estudio',body:'Mareé Studio abre sus puertas a nuevas ideas, espacios y posibilidades. Un proyecto que nace de la pasión por el diseño y de la búsqueda de crear ambientes que transmitan calma, identidad y personalidad.\n\nEl arte de crear espacios con alma.',image:'',published:true,date:'2026-12-17T12:00:00.000Z'},
-      {id:'n2',title:'La belleza de los tonos naturales',category:'Inspiración',body:'Esta temporada nos inspiramos en la costa: tonos arena, blancos cálidos, azules suaves y materiales nobles. Una combinación pensada para crear espacios luminosos, acogedores y atemporales.',image:'',published:true,date:'2026-12-17T12:00:00.000Z'},
-      {id:'n3',title:'Cada espacio tiene una historia',category:'Filosofía del estudio',body:'Detrás de cada proyecto hay una idea, una necesidad y una personalidad. En Mareé Studio creemos que diseñar no es solamente decorar, sino encontrar la manera de hacer que cada ambiente se sienta propio.',image:'',published:true,date:'2026-12-17T12:00:00.000Z'}
-    ],
-    projects: [
-      {id:'p1',title:'Calma junto al mar',description:'Living · Texturas naturales · Luz suave',image:'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=85',position:'center'},
-      {id:'p2',title:'Refugio sereno',description:'Dormitorio · Tonos arena · Simplicidad',image:'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=900&q=85',position:'center'},
-      {id:'p3',title:'Esencia natural',description:'Espacio integrado · Madera · Verde',image:'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85',position:'center'}
-    ]
-  };
-  function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-  async function read(){try{const db=await openDB();return await new Promise((resolve,reject)=>{const r=db.transaction(STORE,'readonly').objectStore(STORE).get(KEY);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}catch(e){console.warn('No se pudo leer el contenido local',e);return null;}}
-  async function write(value){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,KEY);tx.oncomplete=()=>{try{if('BroadcastChannel' in window){const channel=new BroadcastChannel('maree-studio-updates');channel.postMessage({type:'content-updated'});channel.close();}}catch(e){};resolve(true);};tx.onerror=()=>reject(tx.error);});}
-  async function readMessages(){try{const db=await openDB();return await new Promise((resolve,reject)=>{const r=db.transaction(STORE,'readonly').objectStore(STORE).get('messages');r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error);});}catch(e){return [];}}
-  async function writeMessages(value){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,'messages');tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);});}
-  window.MareeStore={defaults,read,write,readMessages,writeMessages,async get(){const saved=await read();const merged={...structuredClone(defaults), ...(saved||{})};if(!Array.isArray(merged.posts)||merged.posts.length===0)merged.posts=structuredClone(defaults.posts);return merged;}};
-})();
+export const defaults = {
+  brand:'Mareé Studio', tagline:'Espacios con alma.',
+  intro:'Diseñamos interiores serenos, donde la luz, las texturas y tu historia encuentran su lugar.',
+  aboutTitle:'Hola, soy Astrid.',
+  aboutText:'Soy Astrid Williams, diseñadora de interiores y fundadora de Mareé Studio. Me inspiran la luz natural, los materiales nobles y esos pequeños detalles que convierten una casa en un hogar.\n\nAntes de trazar un plano, quiero saber cómo vivís. Dónde tomás el primer café, qué objetos te acompañan y qué rincón de tu casa todavía no sentís tuyo.',
+  heroImage:'assets/astrid.webp', email:'', facebook:'https://face-es.gta.world/profile/astrid',
+  projects:[
+    {title:'Calma junto al mar',category:'Sala',description:'Pacific Bluffs',detail:'Orientamos la sala hacia el horizonte. Una mesa baja de roble conserva la vista abierta al mar y el lino azul de los almohadones recoge los tonos del agua. La terraza prolonga el encuentro al aire libre.',images:['assets/costa.webp','assets/terraza.webp']},
+    {title:'Refugio sereno',category:'Dormitorio',description:'Vinewood Hills',detail:'Un dormitorio donde el ritmo lo marca la luz. Las cortinas de lino filtran el sol de la mañana y la lámpara de fibras proyecta sombras suaves sobre la pared.',images:['assets/dormitorio.webp','assets/estudio.webp']},
+    {title:'Esencia natural',category:'Cocina',description:'Rockford Hills',detail:'La isla reúne la preparación de la comida y las conversaciones de sobremesa. El verde salvia contrasta con la piedra clara y los muebles de roble.',images:['assets/cocina.webp']},
+    {title:'A la sombra del olivo',category:'Terraza',description:'Chumash',detail:'Una mesa larga entre arcos blancos permite comer al aire libre sin perder el reparo del porche. Las fibras y la madera envejecen con el sol de la costa.',images:['assets/terraza.webp','assets/costa.webp']}
+  ],
+  posts:[
+    {title:'Una nueva etapa para Mareé Studio',category:'Desde el estudio',date:'2026-12-17T12:00:00Z',published:true,images:['assets/estudio.webp'],body:'Abrimos el diario de Mareé para compartir el trabajo que sucede antes de la foto final. Acá vas a encontrar pruebas de color, materiales y algunas de las preguntas que nos hacemos en cada proyecto.\n\nNuestro punto de partida es una conversación. Desde el rincón de lectura hasta la reforma de una casa entera, queremos saber cómo te gustaría habitar ese lugar.'},
+    {title:'La belleza de los tonos naturales',category:'Inspiración',date:'2026-12-17T12:00:00Z',published:true,images:['assets/dormitorio.webp'],body:'Probá una muestra de pintura al lado del piso y de las telas que ya tenés. Volvé a mirarla al atardecer. Un mismo blanco puede volverse dorado frente a la madera o adquirir un matiz frío si refleja la luz del mar.\n\nEn el estudio nos gusta empezar por un material que quieras conservar. Del resto se encarga la luz.'},
+    {title:'Cada espacio tiene una historia',category:'Filosofía',date:'2026-12-17T12:00:00Z',published:true,images:['assets/terraza.webp'],body:'Pensá en el mueble al que nunca renunciarías. A veces una mesa heredada define las dimensiones del comedor y hasta la altura de las lámparas.\n\nCuando trabajamos con piezas que ya tienen historia, dejamos lugar para que el resto del espacio crezca a su alrededor.'}
+  ]
+};
+export const stages=['Pendiente','En revisión','Aceptado','En desarrollo','Finalizado'];
+export const esc=(v='')=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const formatDate=d=>new Date(d).toLocaleDateString('es-AR',{day:'numeric',month:'short',year:'numeric'});
+export async function api(path,body,method=body?'POST':'GET'){
+  const headers={'Accept':'application/json'};
+  if(body)headers['Content-Type']=body instanceof Blob?body.type:'application/json';
+  const r=await fetch('./api/'+path,{method,headers,cache:'no-store',body:body instanceof Blob?body:JSON.stringify(body)});
+  if(!r.headers.get('content-type')?.includes('application/json'))throw Error('El servidor del estudio no está conectado.');
+  const data=await r.json();
+  if(!r.ok)throw Error(data.error||'No se pudo completar la operación.');
+  return data;
+}
