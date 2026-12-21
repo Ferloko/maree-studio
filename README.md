@@ -4,7 +4,7 @@ Portafolio de interiorismo de Astrid Williams en San Andreas. La rama `preview/m
 
 ## Navegación
 
-Inicio, Proyectos, Servicios, El estudio, Diario y Contacto tienen documentos HTML independientes. Al solicitar un servicio, el formulario de Contacto conserva la selección. Las animaciones respetan la preferencia de movimiento reducido. El cursor circular azul se activa al usar un mouse.
+Inicio, Proyectos, Servicios, El estudio, Diario y Contacto tienen documentos HTML independientes. Al solicitar un servicio, el formulario de Contacto conserva la selección. Las animaciones respetan la preferencia de movimiento reducido. Al mover el mouse, el cursor circular blanco deja una estela que se desvanece en 200 ms. La estela se desactiva en los campos de escritura y con movimiento reducido.
 
 ## Probar en tu equipo
 

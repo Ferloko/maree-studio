@@ -22,6 +22,87 @@ const hero=$('.hero');
 const mast=$('.mast');
 const backdrop=$('.backdrop');
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
+
+// Only draw the short wake. The white circle itself is a native CSS cursor.
+function cursorTrail(){
+  const enabled=matchMedia('(hover:hover) and (pointer:fine) and (forced-colors:none) and (prefers-reduced-motion:no-preference)');
+  const canvas=document.createElement('canvas');
+  canvas.className='cursor-trail';
+  canvas.setAttribute('aria-hidden','true');
+  canvas.width=canvas.height=448;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)return;
+  ctx.scale(2,2);
+  ctx.strokeStyle='white';
+  ctx.lineCap='round';
+  const points=[];
+  let frame=0;
+  function clear(){
+    cancelAnimationFrame(frame);
+    frame=0;
+    points.length=0;
+    canvas.remove();
+  }
+  function draw(){
+    const now=performance.now();
+    const head=points[0];
+    if(now-head.time>=200)return clear();
+    canvas.style.transform='translate3d('+(head.x-112)+'px,'+(head.y-112)+'px,0)';
+    ctx.clearRect(0,0,224,224);
+    let length=0;
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      const distance=Math.hypot(a.x-b.x,a.y-b.y);
+      const strength=1-Math.max((now-a.time)/200,length/104);
+      if(strength<=0){points.length=i;break}
+      const portion=Math.min(1,(104-length)/distance);
+      const x=112+a.x-head.x,y=112+a.y-head.y;
+      ctx.globalAlpha=.68*strength;
+      ctx.lineWidth=3.6*strength;
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(x+(b.x-a.x)*portion,y+(b.y-a.y)*portion);
+      ctx.stroke();
+      length+=distance;
+    }
+    frame=requestAnimationFrame(draw);
+  }
+  function move(e){
+    if(e.pointerType!=='mouse'||e.target.closest('input,textarea,[contenteditable]'))return clear();
+    const x=e.clientX,y=e.clientY,time=performance.now();
+    const last=points[0];
+    if(last){
+      const dx=last.x-x,dy=last.y-y;
+      const distance=Math.hypot(dx,dy);
+      if(distance<1)return;
+      // Keep the taper smooth even when the mouse crosses the screen rapidly.
+      for(let d=Math.min(104,distance)-5;d>0;d-=5){
+        const t=d/distance;
+        points.unshift({x:x+dx*t,y:y+dy*t,time:time+(last.time-time)*t});
+      }
+    }
+    points.unshift({x,y,time});
+    if(frame)return;
+    document.body.append(canvas);
+    if(canvas.showPopover){
+      canvas.popover='manual';
+      canvas.showPopover();
+    }
+    frame=requestAnimationFrame(draw);
+  }
+  function configure(){
+    clear();
+    if(enabled.matches)document.addEventListener('pointermove',move,{passive:true});
+    else document.removeEventListener('pointermove',move);
+  }
+  enabled.addEventListener('change',configure);
+  document.documentElement.addEventListener('pointerleave',clear);
+  window.addEventListener('blur',clear);
+  window.addEventListener('pagehide',clear);
+  configure();
+}
+cursorTrail();
+
 let ticking=false;
 function syncScroll(){
   ticking=false;
