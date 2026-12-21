@@ -24,7 +24,7 @@ test('Mareé Studio',async t=>{
   t.after(()=>{p.kill();rmSync(dir,{recursive:true,force:true})});
   await once(p.stdout,'data');
   await t.test('Sitio, imágenes y panel',async()=>{
-    for(const file of ['','assets/concha.svg',defaults.heroImage,...defaults.projects.flatMap(p=>p.images)])assert.equal((await fetch(base+file)).status,200);
+    for(const file of ['','assets/concha.svg',defaults.cover,defaults.heroImage,...defaults.projects.flatMap(p=>p.images)])assert.equal((await fetch(base+file)).status,200);
     assert.equal((await fetch(base+'admin.html')).status,401);
     assert.equal((await fetch(base+'admin.html',{headers:auth})).status,200);
     assert.equal((await request('admin')).status,403);
@@ -36,7 +36,7 @@ test('Mareé Studio',async t=>{
     assert.equal((await request('save',{content:site,version:0},true)).status,200);
     assert.equal((await request('save',{content:site,version:0},true)).status,409);
     assert.equal((await (await request('site')).json()).content.posts.length,1);
-    site.posts=[];
+    assert.equal((await (await request('site')).json()).content.cover,defaults.cover);site.posts=[];
     assert.equal((await request('save',{content:site,version:1},true)).status,200);
     assert.deepEqual((await (await request('site')).json()).content.posts,[]);
     assert.equal((await (await request('history/1',undefined,true)).json()).posts.length,3);
@@ -53,7 +53,7 @@ test('Mareé Studio',async t=>{
     }
   });
   await t.test('Consulta del visitante, bandeja y presupuesto persistente',async()=>{
-    const b={name:'Prueba',email:'',phone:'0000',style:'',budget:'400',location:'',type:'Casa',message:'Consulta',photos:[]};
+    const b={service:'Diseño integral',name:'Prueba',email:'',phone:'0000',style:'',budget:'400',location:'',type:'Casa',message:'Consulta',photos:[]};
     assert.equal((await request('inquiries',{...b,name:''})).status,400);
     assert.equal((await request('inquiries',b)).status,201);
     assert.equal((await request('inquiries')).status,403);

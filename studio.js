@@ -1,26 +1,106 @@
 import {defaults,esc,api,formatDate} from './maree-data.js';
 const $=q=>document.querySelector(q);
-const menu=open=>{
-  $('#nav').classList.toggle('open',open);
-  $('#toggle').setAttribute('aria-expanded',String(open));
+const menu=$('#menu');
+const toggle=$('#toggle');
+toggle.onclick=()=>{
+  menu.showModal();
+  toggle.setAttribute('aria-expanded','true');
 };
-$('#toggle').onclick=()=>menu(!$('#nav').classList.contains('open'));
-document.addEventListener('click',e=>{if(!e.target.closest('#toggle'))menu(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
-function active(){
-  const sections=[...document.querySelectorAll('main section[id]')];
-  const id=sections.filter(s=>s.getBoundingClientRect().top<=135).pop()?.id||'inicio';
-  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+id));
+menu.onclose=()=>toggle.setAttribute('aria-expanded','false');
+menu.onclick=e=>{
+  if(e.target.closest('a,button')||e.target===menu)menu.close();
+};
+
+const hero=$('.hero');
+const mast=$('.mast');
+const backdrop=$('.backdrop');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+let ticking=false;
+function syncScroll(){
+  ticking=false;
+  const height=hero.offsetHeight;
+  const y=Math.max(0,Math.min(window.scrollY,height));
+  mast.classList.toggle('solid',y>=height-mast.offsetHeight);
+  backdrop.style.transform=motion.matches?'none':'translate3d(0,'+(y*.22)+'px,0)';
 }
-window.addEventListener('scroll',active,{passive:true});
-$('#olas').innerHTML=Array.from({length:20},(_,i)=>'<path fill="none" stroke="#7695a3" stroke-opacity=".42" stroke-width=".8" d="M-10 '+(44+i*6)+' C200 '+(160+i*2)+' 340 '+(-80+i*11)+' 710 '+(78+i*6)+'"/>').join('');
+function scheduleScroll(){
+  if(!ticking){ticking=true;requestAnimationFrame(syncScroll)}
+}
+window.addEventListener('scroll',scheduleScroll,{passive:true});
+window.addEventListener('resize',scheduleScroll);
+motion.addEventListener('change',scheduleScroll);
+syncScroll();
+
+// The cover stays still until the visitor chooses a different photo.
+function coverGallery(cover,projects){
+  const slides=$('#slides');
+  const images=[{src:cover||defaults.cover,alt:'Interior de Mareé Studio'}];
+  for(const project of projects){
+    const src=project.images[0];
+    if(src&&!images.some(item=>item.src===src))images.push({src,alt:project.title});
+    if(images.length===4)break;
+  }
+  let index=0,revision=0;
+  const buttons=images.map(({alt},i)=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.setAttribute('aria-label','Ver imagen '+(i+1)+' de '+images.length+': '+alt);
+    b.onclick=()=>select(i);
+    return b;
+  });
+  slides.hidden=buttons.length===1;
+  slides.replaceChildren(...buttons);
+  function select(next){
+    index=(next+images.length)%images.length;
+    const token=++revision;
+    const {src,alt}=images[index];
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    const current=backdrop.querySelector('img');
+    if(current.getAttribute('src')===src)return;
+    const image=new Image();
+    image.alt=alt;
+    image.onload=()=>{
+      if(token!==revision||!slides.contains(buttons[index]))return;
+      backdrop.replaceChildren(image);
+      if(!motion.matches)image.animate([{opacity:.5},{opacity:1}],{duration:450});
+    };
+    image.src=src;
+  }
+  slides.onkeydown=e=>{
+    if(!['ArrowRight','ArrowLeft'].includes(e.key))return;
+    e.preventDefault();select(index+(e.key==='ArrowRight'?1:-1));buttons[index].focus();
+  };
+  let point;
+  hero.ontouchstart=e=>{point=e.touches[0]};
+  hero.ontouchend=e=>{
+    if(!point)return;
+    const dx=e.changedTouches[0].clientX-point.clientX;
+    const dy=e.changedTouches[0].clientY-point.clientY;
+    if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)select(index+(dx<0?1:-1));
+  };
+  select(0);
+}
 const services=[
- ['Diseño y planificación','Analizamos medidas, circulación y luz natural. Recibís una propuesta de distribución con las piezas principales y una guía para aprovechar cada rincón.','M3 3H29V29H3ZM15 3V15H3M15 22V29M22 15H29'],
- ['Mobiliario y decoración','Elegimos muebles, textiles, luminarias y objetos que dialoguen con lo que ya tenés. Preparamos una selección por ambiente y presupuesto.','M7 15V10Q7 5 12 5H20Q25 5 25 10V15M7 26V29M25 26V29M3 18Q3 13 8 16V20H24V16Q29 13 29 18V25H3Z'],
- ['Asesoría de estilo','Partimos de tus referencias y las traducimos en una paleta, un tablero de inspiración y recomendaciones concretas de color e iluminación.','M4 27V5H12V27ZM12 15L20 5L26 10L12 27M17 20H29V27H12M7 23H9'],
- ['Diseño integral','Te acompañamos desde la primera conversación hasta el último detalle. Definimos etapas, coordinamos las decisiones de diseño y revisamos el resultado con vos.','M2 15L16 3L30 15M6 12V28H26V12M13 28V18H19V28']
+ ['Diseño y planificación','Analizamos medidas, circulación y luz natural. Recibís una propuesta de distribución con las piezas principales y una guía para aprovechar cada rincón.'],
+ ['Mobiliario y decoración','Elegimos muebles, textiles, luminarias y objetos que dialoguen con lo que ya tenés. Preparamos una selección por ambiente y presupuesto.'],
+ ['Asesoría de estilo','Partimos de tus referencias y las traducimos en una paleta, un tablero de inspiración y recomendaciones concretas de color e iluminación.'],
+ ['Diseño integral','Te acompañamos desde la primera conversación hasta el último detalle. Definimos etapas, coordinamos las decisiones de diseño y revisamos el resultado con vos.']
 ];
-$('#services').innerHTML=services.map(([name,desc,d],i)=>`<details ${i===0?'open':''}><summary><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="${d}"/></svg><span>${name}</span></summary><p>${desc}</p></details>`).join('');
+const serviceField=$('select[name="service"]');
+for(const [name,desc] of services){
+  serviceField.add(new Option(name,name));
+  const item=document.createElement('details');
+  item.name='services';
+  item.open=serviceField.options.length===2;
+  item.innerHTML='<summary>'+esc(name)+'</summary><p>'+esc(desc)+'</p>';
+  const link=document.createElement('a');
+  link.textContent='Solicitar este servicio';
+  link.href='#contacto';link.className='text';
+  link.onclick=()=>{serviceField.value=name};
+  item.append(link);
+  $('#services').append(item);
+}
+
 function carousel(node,items,show){
   let n=0;
   node.hidden=items.length<2;
@@ -72,9 +152,9 @@ function render(data){
   signature=JSON.stringify(data);
   const {brand,tagline,intro,aboutTitle,aboutText,heroImage,email,facebook,projects,posts}=data;
   document.title=brand+' | Diseño de interiores';
-  $('.logo span').firstChild.textContent=brand.replace(/\s+studio$/i,'');
-  const words=tagline.trim().split(/\s+/);
-  $('h1').innerHTML=esc(words.shift())+'<br><em>'+esc(words.join(' '))+'</em>';
+  $('.wordmark span').textContent=brand.replace(/\s+studio$/i,'');
+  $('.wordmark').setAttribute('aria-label',brand+', inicio');
+  $('#tagline').textContent=tagline;
   $('#intro').textContent=intro;
   $('#aboutTitle').textContent=aboutTitle;
   $('#about').textContent=aboutText;
@@ -82,13 +162,7 @@ function render(data){
   $('#mail').hidden=!email;$('#mail').href='mailto:'+email;
   $('#face').hidden=!facebook;$('#face').href=facebook;
   $('#foot').textContent='© '+new Date().getFullYear()+' '+brand+' · Astrid Williams';
-  const show=projects.filter(p=>p.images.length);
-  carousel($('#slides'),show.length?show:[defaults.projects[0]],p=>{
-    const img=$('#hero');
-    img.src=p.images[0];img.alt=p.title+' · '+p.category;
-    $('#featured').textContent=p.title;$('#featured').onclick=()=>openItem(p);
-    $('#featured').hidden=!show.length;
-  });
+  coverGallery(data.cover,projects);
   const sel=$('#category');
   const old=sel.value;
   sel.innerHTML='<option value="">Todos los ambientes</option>';
@@ -99,7 +173,7 @@ function render(data){
   $('#proyectos .note').textContent=projects.length?'Propuestas conceptuales de interiorismo en San Andreas. Imágenes ilustrativas.':'Próximamente, nuevos proyectos.';
   cards('#posts',posts,true);
   $('#diario').hidden=$('nav a[href="#diario"]').hidden=!posts.length;
-  active();
+  scheduleScroll();
 }
 async function refresh(){
   try{const {content}=await api('site');render(content||defaults)}
@@ -121,7 +195,7 @@ form.onsubmit=async e=>{
     const refs=[];
     for(const photo of photos)refs.push((await api('reference',photo)).id);
     await api('inquiries',{...Object.fromEntries(body),photos:refs});
-    form.reset();output.textContent='Gracias. Tu consulta llegó a la bandeja de Mareé Studio.';
+    form.reset();$('.extras').open=false;output.textContent='Gracias. Tu consulta llegó a la bandeja de Mareé Studio.';
     if('BroadcastChannel' in window)new BroadcastChannel('maree-v2').postMessage('inquiry');
   }catch(error){output.textContent='No se pudo confirmar el envío. '+error.message}
   finally{button.disabled=false}

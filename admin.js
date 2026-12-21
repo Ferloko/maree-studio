@@ -81,7 +81,7 @@ function element(tag,cls='',parent=panel){
 function library(fn){
   choose=fn;
   const box=$('#library');box.replaceChildren();$('#feedback').textContent='';
-  for(const src of [...media,...['costa','dormitorio','cocina','terraza','estudio','astrid'].map(n=>'assets/'+n+'.webp')]){
+  for(const src of [...media,...['salon','costa','dormitorio','cocina','terraza','estudio','astrid'].map(n=>'assets/'+n+'.webp')]){
     const b=action('Usar imagen',()=>{choose(src);picker.close()});
     const img=document.createElement('img');img.src=src;img.alt='';b.prepend(img);box.append(b);
   }
@@ -97,11 +97,11 @@ $('#upload').onchange=async e=>{
   }catch(err){$('#feedback').textContent=err.message}
   finally{e.target.value=''}
 };
-function gallery(parent,item,single=false){
+function gallery(parent,item,single=''){
   const box=element('div','media',parent);
   function redraw(){
     box.replaceChildren();
-    const list=single?[item.heroImage]:item.images;
+    const list=single?[item[single]||defaults[single]]:item.images;
     list.forEach((src,i)=>{
       const div=element('div','',box);
       const img=element('img','',div);img.src=src;img.alt='Imagen '+(i+1);
@@ -111,7 +111,7 @@ function gallery(parent,item,single=false){
       }
     });
     box.append(action(single?'Cambiar imagen':'Añadir foto',()=>library(src=>{
-      if(single)item.heroImage=src;else list.push(src);
+      if(single)item[single]=src;else list.push(src);
       changed();redraw();
     })));
   }
@@ -167,7 +167,7 @@ function inbox(){
     const info=m.info,card=element('article');
     element('small','',card).textContent=formatDate(m.created)+' · '+m.status;
     element('h3','',card).textContent=info.name;
-    element('p','',card).textContent=[info.phone,info.email,info.type,info.location,info.style,info.budget?'$ '+info.budget+' IC':''].filter(Boolean).join(' · ')+'\n\n'+info.message;
+    element('p','',card).textContent=[info.service,info.phone,info.email,info.type,info.location,info.style,info.budget?'$ '+info.budget+' IC':''].filter(Boolean).join(' · ')+'\n\n'+info.message;
     const photos=element('div','media',card);
     for(const id of info.photos){
       const a=element('a','',photos);a.href='api/media/'+id;a.target='_blank';a.rel='noopener';
@@ -197,7 +197,7 @@ function history(){
   file.onchange=async()=>{
     try{
       const v=JSON.parse(await file.files[0].text());
-      if(!Array.isArray(v.projects)||!Array.isArray(v.posts)||![...v.projects,...v.posts].every(p=>Array.isArray(p.images)&&p.images.every(x=>/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(x)))||!(/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(v.heroImage)))throw Error();
+      if((v.cover&&!/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(v.cover))||!Array.isArray(v.projects)||!Array.isArray(v.posts)||![...v.projects,...v.posts].every(p=>Array.isArray(p.images)&&p.images.every(x=>/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(x)))||!(/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(v.heroImage)))throw Error();
       if(confirm('¿Cargar esta copia como borrador?')){content=v;changed()}
     }catch{notify('Elegí una copia válida de Mareé v2.',true)}
   };
@@ -224,13 +224,14 @@ function show(index){
     }
     element('h2').textContent='Últimas consultas';
     if(!messages.length)element('p').textContent='Cuando recibas una solicitud aparecerá acá.';
-    messages.slice(0,5).forEach(m=>element('article').textContent=m.info.name+' · '+m.info.type+' · '+m.status);
+    messages.slice(0,5).forEach(m=>element('article').textContent=m.info.name+' · '+(m.info.service||m.info.type)+' · '+m.status);
   }else if(tab===1)inbox();
   else if(tab===2||tab===3)editor(tab===3);
   else if(tab===4){
     const card=element('article'),fields=element('div','fields',card);
-    for(const args of [['brand','Nombre del estudio'],['tagline','Frase principal'],['intro','Introducción','area'],['aboutTitle','Título de presentación'],['aboutText','Sobre Astrid','area'],['email','Correo','email'],['facebook','Facebrowser','url']])field(fields,content,...args);
-    gallery(card,content,true);
+    for(const args of [['brand','Nombre del estudio'],['tagline','Título de servicios'],['intro','Introducción','area'],['aboutTitle','Título de presentación'],['aboutText','Sobre Astrid','area'],['email','Correo','email'],['facebook','Facebrowser','url']])field(fields,content,...args);
+    element('h3','',card).textContent='Foto de portada';gallery(card,content,'cover');
+    element('h3','',card).textContent='Retrato del estudio';gallery(card,content,'heroImage');
   }else history();
 }
 init();

@@ -27,7 +27,7 @@ function validate(s){
   }
   check(!s.facebook||/^https:\/\/face-es\.gta\.world\//.test(s.facebook),'Usá un enlace de Facebrowser.');
   return {brand:str(s.brand,50,true),tagline:str(s.tagline,90,true),intro:str(s.intro,500),
-    aboutTitle:str(s.aboutTitle,110),aboutText:str(s.aboutText,6000),heroImage:image(s.heroImage),
+    aboutTitle:str(s.aboutTitle,110),aboutText:str(s.aboutText,6000),heroImage:image(s.heroImage),cover:image(s.cover||"assets/salon.webp"),
     email:email(s.email),facebook:str(s.facebook,350),
     projects:s.projects.map(p=>item(p,false)),posts:s.posts.map(p=>item(p,true))};
 }
@@ -89,6 +89,7 @@ export async function handle(request,{db,bucket,admin}){
         location:str(b.location,100),type:str(b.type,60),style:str(b.style,100),budget:str(b.budget,12),
         message:str(b.message,3000,true),photos:b.photos};
       check(!info.budget||/^\d{1,9}$/.test(info.budget),'Revisá el presupuesto.');
+      if(b.service)info.service=str(b.service,70,true);
       const id=crypto.randomUUID();
       await query('INSERT INTO inquiries (id,info,status,quote,created) VALUES (?,?,?,?,?)',id,JSON.stringify(info),stages[0],'',now).run();
       return json({ok:true},201);

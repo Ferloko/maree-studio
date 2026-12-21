@@ -23,8 +23,8 @@ Abrí [la web](http://127.0.0.1:3000) y [el panel](http://127.0.0.1:3000/admin.h
 
 ## Edición y consultas
 
-- Probá Enviar consulta y abrí Consultas en el panel. Podés adjuntar hasta tres imágenes de 4 MB. La bandeja admite filtros, cambios de estado y presupuestos privados. No se envían correos automáticos.
-- En Proyectos podés arrastrar el título de cada ficha, usar Subir y Bajar, elegir portada y adjuntar fotos. La primera ficha con imagen abre la portada. Los interiores iniciales son imágenes conceptuales generadas para la propuesta y la acuarela proviene del sitio original.
+- Probá Enviar consulta y abrí Consultas en el panel. El servicio elegido en la web queda guardado con la consulta. Podés adjuntar hasta tres imágenes de 4 MB. La bandeja admite filtros, cambios de estado y presupuestos privados. No se envían correos automáticos.
+- En Proyectos podés arrastrar el título de cada ficha, usar Subir y Bajar, elegir portada y adjuntar fotos. En Portada y contacto, Foto de portada controla la imagen inicial. El carrusel añade hasta tres fotos de proyectos distintos. El desplazamiento tiene un efecto parallax suave que respeta la preferencia de movimiento reducido. Los interiores iniciales son imágenes conceptuales generadas para la propuesta y la acuarela proviene del sitio original.
 - Guardar publica los cambios de contenido en el servidor de esa instalación. Las entradas del diario se muestran desde la fecha indicada, al abrir o volver al sitio. El borrador automático se conserva en la pestaña.
 - Historial permite recuperar una versión como borrador y exportar o importar JSON v2. El JSON no incluye los archivos ni las consultas. Respaldá la carpeta `data/` completa con el servidor detenido. Para cambiar su ubicación, usá `MAREE_DATA`.
 - La versión anterior guardaba cambios y consultas en IndexedDB de cada navegador. El checkpoint de Git conserva exclusivamente los archivos del repositorio. Esta versión no borra ni migra las bases locales anteriores.

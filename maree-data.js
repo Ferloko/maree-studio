@@ -3,7 +3,7 @@ export const defaults = {
   intro:'Diseñamos interiores serenos, donde la luz, las texturas y tu historia encuentran su lugar.',
   aboutTitle:'Hola, soy Astrid.',
   aboutText:'Soy Astrid Williams, diseñadora de interiores y fundadora de Mareé Studio. Me inspiran la luz natural, los materiales nobles y esos pequeños detalles que convierten una casa en un hogar.\n\nAntes de trazar un plano, quiero saber cómo vivís. Dónde tomás el primer café, qué objetos te acompañan y qué rincón de tu casa todavía no sentís tuyo.',
-  heroImage:'assets/astrid.webp', email:'', facebook:'https://face-es.gta.world/profile/astrid',
+  cover:'assets/salon.webp', heroImage:'assets/astrid.webp', email:'', facebook:'https://face-es.gta.world/profile/astrid',
   projects:[
     {title:'Calma junto al mar',category:'Sala',description:'Pacific Bluffs',detail:'Orientamos la sala hacia el horizonte. Una mesa baja de roble conserva la vista abierta al mar y el lino azul de los almohadones recoge los tonos del agua. La terraza prolonga el encuentro al aire libre.',images:['assets/costa.webp','assets/terraza.webp']},
     {title:'Refugio sereno',category:'Dormitorio',description:'Vinewood Hills',detail:'Un dormitorio donde el ritmo lo marca la luz. Las cortinas de lino filtran el sol de la mañana y la lámpara de fibras proyecta sombras suaves sobre la pared.',images:['assets/dormitorio.webp','assets/estudio.webp']},
