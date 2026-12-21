@@ -246,8 +246,93 @@ footer span{width:100%}
   #slides{bottom:1vh}
   .hero{min-height:300px}
 }
-@media(prefers-reduced-motion:no-preference){
-  .copy,dialog[open]{animation:appear .55s ease-out}
-  @keyframes appear{from{opacity:.15;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+/* Standalone pages and home links */
+.site:not([data-page="index"]) main{padding-top:var(--bar);min-height:calc(100svh - 84px)}
+.site:not([data-page="index"]) .block{padding-block:clamp(48px,5.5vw,112px);min-height:calc(100svh - var(--bar) - 84px)}
+.site:not([data-page="index"]) h1{
+  font:700 clamp(26px,2.45vw,48px)/1.32 'DM Sans',Arial,sans-serif;
+  text-transform:uppercase;letter-spacing:.13em;text-wrap:balance;margin:0 0 24px
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.backdrop{will-change:auto}}
+.site #proyectos .head h1{margin:0}
+.site #diario h1,#emptyJournal{text-align:center;margin:0 auto 44px}
+.site #servicios .lead{margin-bottom:clamp(32px,4vw,74px)}
+.site #servicios .lead h1{margin-bottom:12px}
+#portrait{height:auto}
+.about-link{display:block;width:fit-content;margin-top:28px}
+.visual{position:relative;overflow:hidden}
+.backdrop img{position:absolute;inset:0}
+.nav-item:after{content:'';position:absolute;bottom:1px;width:32px;height:1px;background:currentColor;transform:scaleX(0);transition:transform .32s}
+.nav-item:hover:after,.nav-item[aria-current]:after{transform:scaleX(1)}
+#menu a[aria-current]{color:#396fa4}
+.paths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6vw}
+.paths a{display:grid;isolation:isolate;overflow:hidden;place-items:center;aspect-ratio:1.48;background:#564b42}
+.paths a>*{grid-area:1/1}
+.paths img{height:100%;min-height:0;filter:brightness(.65);transition:transform 1s,filter .6s;z-index:-1}
+.paths span{font-size:clamp(15px,1.3vw,26px);font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:white}
+.paths a:is(:hover,:focus-visible) img{transform:scale(1.055);filter:brightness(.54)}
+.site .btn{transition:background .3s,color .3s,translate .35s}
+.site .btn:hover{translate:0 -3px}
+.site .btn:active{translate:0 0}
+#menu .close:hover{rotate:90deg}
+#menu a{transition:padding-left .35s}
+#menu a:hover{padding-left:8px}
+@media(max-width:700px){
+  .paths{grid-template-columns:1fr;gap:18px}
+  .site:not([data-page="index"]) h1{font-size:clamp(22px,6.3vw,32px)}
+  #portrait{max-height:48svh;max-width:94%;object-position:center 23%}
+  .site footer{column-gap:16px;row-gap:10px}
+}
+
+/* Native vector cursors keep the click point centered even over a dialog. */
+@media (hover:hover) and (pointer:fine) and (forced-colors:none){
+  .site,.site dialog,.site dialog::backdrop{
+    cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Ccircle fill='none' cx='13' cy='13' r='9' stroke='%23ffffff' stroke-opacity='.55' stroke-width='3'/%3E%3Ccircle fill='none' cx='13' cy='13' r='9' stroke='%232C81D8' stroke-width='1.8'/%3E%3C/svg%3E") 13 13, auto;
+  }
+  .site :is(a,button:enabled,summary,select,label[for]){
+    cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Ccircle fill='none' cx='17' cy='17' r='13' stroke='%23ffffff' stroke-opacity='.55' stroke-width='3'/%3E%3Ccircle fill='%23388aed' fill-opacity='.10' cx='17' cy='17' r='13' stroke='%232C81D8' stroke-width='1.8'/%3E%3C/svg%3E") 17 17, pointer;
+  }
+  .site input:not([type=file]),.site textarea{cursor:text}
+}
+
+/* Separate documents navigate normally in browsers without view transitions. */
+@media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  ::view-transition{pointer-events:none}
+  ::view-transition-old(root){animation:depart .2s ease-in both}
+  ::view-transition-new(root){animation:arrive .35s ease-out both}
+  .site .mast{view-transition-name:studio-nav}
+  .site .copy>*{animation:lift .82s cubic-bezier(.2,.65,.28,1) backwards}
+  .site .copy p{animation-delay:.12s}
+  .site .copy .btn{animation-delay:.23s}
+  .backdrop #hero{animation:settle 2s cubic-bezier(.16,.64,.28,1)}
+  #slides{animation:lift .7s .35s backwards}
+  .site main>.block:not(.explore)>:not(#posts,#cards){animation:lift .65s cubic-bezier(.21,.65,.28,1) backwards}
+  .site main>.block>:nth-child(2):not(#posts,#cards){animation-delay:.09s}
+  .site dialog[open]{animation:lift .4s ease-out}
+  .site dialog[open]::backdrop{animation:arrive .35s ease-out}
+  .site #menu[open]{animation:drawer .42s cubic-bezier(.18,.78,.22,1)}
+  #menu[open] a{animation:lift .45s .12s backwards}
+  #menu[open] a:nth-child(2){animation-delay:.16s}
+  #menu[open] a:nth-child(3){animation-delay:.2s}
+  #menu[open] a:nth-child(4){animation-delay:.24s}
+  #menu[open] a:nth-child(5){animation-delay:.28s}
+  #menu[open] a:nth-child(6){animation-delay:.32s}
+  .reveal{transition:opacity .65s,translate .82s cubic-bezier(.18,.7,.22,1);transition-delay:calc(var(--i,0)*85ms)}
+  .reveal.waiting:not(:focus-visible){opacity:0;translate:0 30px}
+  .paths a+a{--i:1}
+  .site details[open]>:not(summary){animation:lift .38s ease-out}
+  .site details summary:after{content:'+';transition:rotate .3s}
+  .site details[open] summary:after{rotate:45deg}
+  @keyframes depart{to{opacity:0}}
+  @keyframes arrive{from{opacity:0}}
+  @keyframes lift{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  @keyframes drawer{from{transform:translateX(100%)}}
+  @keyframes settle{from{transform:scale(1.045)}to{transform:none}}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important}
+  .backdrop{will-change:auto}
+  .site .btn:hover{translate:none}
+  .tile:hover img,.paths a:hover img{transform:none}
+}

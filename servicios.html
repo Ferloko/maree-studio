@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Servicios | Mareé Studio</title>
+<meta name="description" content="Elegí entre planificación, decoración, asesoría de estilo y diseño integral.">
+<link rel="icon" href="assets/concha.svg">
+<link rel="stylesheet" href="style.css"><script type="module" src="studio.js"></script></head>
+<body class="site" data-page="servicios">
+
+<header class="mast solid">
+  <a href="proyectos.html" class="nav-item">Proyectos</a>
+  <a href="servicios.html" aria-current="page" class="nav-item">Servicios</a>
+  <a href="index.html" class="wordmark" aria-label="Mareé Studio, inicio"><span>mareé</span><small>Studio</small></a>
+  <a href="estudio.html" class="nav-item">El estudio</a>
+  <button id="toggle" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false" aria-label="Menú">
+    <span>Menú</span><svg width="25" height="20" viewBox="0 0 25 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 4H25M0 10H25M0 16H25"/></svg>
+  </button>
+</header>
+<dialog id="menu" aria-label="Menú">
+  <button class="close" aria-label="Cerrar menú">×</button>
+  <nav aria-label="Navegación principal">
+    <a href="index.html">Inicio</a><a href="servicios.html" aria-current="page">Servicios</a><a href="proyectos.html">Proyectos</a>
+    <a href="estudio.html">El estudio</a><a href="diario.html">Diario</a><a href="contacto.html">Solicitar asesoría</a>
+  </nav>
+</dialog>
+<main>
+<section id="servicios" class="block">
+  <div class="lead"><h1>Servicios</h1><p>Desde elegir una paleta de colores hasta planificar una reforma completa.</p></div>
+  <div class="split service-row">
+    <div class="materials"><img src="assets/estudio.webp" fetchpriority="high" alt="Plano y muestras de madera, piedra y telas del estudio"></div>
+    <div><div id="services"></div></div>
+  </div>
+</section>
+</main>
+<footer><span id="foot"></span><a href="index.html">Inicio</a><a href="diario.html">Diario</a><a href="contacto.html">Contacto</a><a href="admin.html">Administración</a></footer>
+
+</body></html>

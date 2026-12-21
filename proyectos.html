@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proyectos | Mareé Studio</title>
+<meta name="description" content="Recorré las propuestas de interiorismo de Mareé por ambiente.">
+<link rel="icon" href="assets/concha.svg">
+<link rel="stylesheet" href="style.css"><script type="module" src="studio.js"></script></head>
+<body class="site" data-page="proyectos">
+
+<header class="mast solid">
+  <a href="proyectos.html" aria-current="page" class="nav-item">Proyectos</a>
+  <a href="servicios.html" class="nav-item">Servicios</a>
+  <a href="index.html" class="wordmark" aria-label="Mareé Studio, inicio"><span>mareé</span><small>Studio</small></a>
+  <a href="estudio.html" class="nav-item">El estudio</a>
+  <button id="toggle" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false" aria-label="Menú">
+    <span>Menú</span><svg width="25" height="20" viewBox="0 0 25 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 4H25M0 10H25M0 16H25"/></svg>
+  </button>
+</header>
+<dialog id="menu" aria-label="Menú">
+  <button class="close" aria-label="Cerrar menú">×</button>
+  <nav aria-label="Navegación principal">
+    <a href="index.html">Inicio</a><a href="servicios.html">Servicios</a><a href="proyectos.html" aria-current="page">Proyectos</a>
+    <a href="estudio.html">El estudio</a><a href="diario.html">Diario</a><a href="contacto.html">Solicitar asesoría</a>
+  </nav>
+</dialog>
+<main>
+<section id="proyectos" class="block">
+<div class="head"><div><h1>Proyectos</h1></div>
+<label class="select"><select aria-label="Filtrar por ambiente" id="category"><option value="">Todos los ambientes</option></select></label></div>
+<div id="cards"></div><p class="note">Propuestas conceptuales de interiorismo en San Andreas. Imágenes ilustrativas.</p>
+</section>
+</main>
+<footer><span id="foot"></span><a href="index.html">Inicio</a><a href="diario.html">Diario</a><a href="contacto.html">Contacto</a><a href="admin.html">Administración</a></footer>
+<dialog class="project-view" id="detail" aria-labelledby="title"><button class="close" aria-label="Cerrar">×</button><div class="visual"><img alt="" id="large"><div id="viewer" class="controls"></div></div><div class="story"><div class="label"></div><h2 id="title"></h2><p></p><a href="contacto.html" class="text">Quiero consultar</a></div></dialog>
+
+</body></html>

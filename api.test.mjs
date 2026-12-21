@@ -30,6 +30,24 @@ test('Mareé Studio',async t=>{
     assert.equal((await request('admin')).status,403);
     assert.equal((await request('save',{content:defaults,version:0})).status,403);
   });
+  await t.test('Navegación entre páginas independientes',async()=>{
+    const pages=['index','proyectos','servicios','estudio','diario','contacto'];
+    const titles=new Set();
+    for(const page of pages){
+      const res=await fetch(base+page+'.html');
+      assert.equal(res.status,200);
+      const html=await res.text();
+      assert.ok(html.includes('data-page="'+page+'"'));
+      assert.equal(html.includes('class="hero"'),page==='index');
+      assert.equal(html.includes('id="inquiry"'),page==='contacto');
+      assert.equal(html.match(/<h1\b/g)?.length,1);
+      titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
+      const nav=html.match(/<nav\b[\s\S]*?<\/nav>/)[0];
+      for(const to of pages)assert.ok(nav.includes('href="'+to+'.html"'));
+      assert.ok(!nav.includes('href="#'));
+    }
+    assert.equal(titles.size,pages.length);
+  });
   await t.test('Borradores, programación, historial y edición concurrente',async()=>{
     const site=structuredClone(defaults);
     site.posts[0].published=false;site.posts[1].date='2099-12-10T12:00:00Z';

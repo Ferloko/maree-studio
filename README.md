@@ -2,6 +2,10 @@
 
 Portafolio de interiorismo de Astrid Williams en San Andreas. La rama `preview/maree-v2` conserva el HTML en la raíz y añade un servidor sin dependencias para probar la gestión de contenidos y las consultas.
 
+## Navegación
+
+Inicio, Proyectos, Servicios, El estudio, Diario y Contacto tienen documentos HTML independientes. Al solicitar un servicio, el formulario de Contacto conserva la selección. Las animaciones respetan la preferencia de movimiento reducido. El cursor circular azul se activa al usar un mouse.
+
 ## Probar en tu equipo
 
 Usá Node.js 24 o posterior. En PowerShell, desde la carpeta del proyecto, ejecutá

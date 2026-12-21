@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mareé Studio | Diseño de interiores en San Andreas</title>
-<meta name="description" content="Estudio de interiorismo de Astrid Williams en San Andreas. Explorá proyectos, conocé nuestros servicios y solicitá una propuesta.">
+<title>Diseño de interiores en San Andreas | Mareé Studio</title>
+<meta name="description" content="Interiorismo de Astrid Williams en San Andreas. Conocé el estudio y solicitá una asesoría.">
 <link rel="icon" href="assets/concha.svg"><link rel="preload" as="image" href="assets/salon.webp">
 <link rel="stylesheet" href="style.css"><script type="module" src="studio.js"></script></head>
-<body id="inicio" class="site">
+<body class="site" data-page="index">
 
 <header class="mast">
-  <a href="#proyectos" class="nav-item">Proyectos</a>
-  <a href="#servicios" class="nav-item">Servicios</a>
-  <a href="#inicio" class="wordmark" aria-label="Mareé Studio, inicio"><span>mareé</span><small>Studio</small></a>
-  <a href="#astrid" class="nav-item">El estudio</a>
+  <a href="proyectos.html" class="nav-item">Proyectos</a>
+  <a href="servicios.html" class="nav-item">Servicios</a>
+  <a href="index.html" aria-current="page" class="wordmark" aria-label="Mareé Studio, inicio"><span>mareé</span><small>Studio</small></a>
+  <a href="estudio.html" class="nav-item">El estudio</a>
   <button id="toggle" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false" aria-label="Menú">
     <span>Menú</span><svg width="25" height="20" viewBox="0 0 25 20" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 4H25M0 10H25M0 16H25"/></svg>
   </button>
@@ -19,8 +19,8 @@
 <dialog id="menu" aria-label="Menú">
   <button class="close" aria-label="Cerrar menú">×</button>
   <nav aria-label="Navegación principal">
-    <a href="#inicio">Inicio</a><a href="#servicios">Servicios</a><a href="#proyectos">Proyectos</a>
-    <a href="#astrid">El estudio</a><a href="#diario">Diario</a><a href="#contacto">Solicitar asesoría</a>
+    <a href="index.html" aria-current="page">Inicio</a><a href="servicios.html">Servicios</a><a href="proyectos.html">Proyectos</a>
+    <a href="estudio.html">El estudio</a><a href="diario.html">Diario</a><a href="contacto.html">Solicitar asesoría</a>
   </nav>
 </dialog>
 <main>
@@ -29,44 +29,18 @@
   <div class="copy">
     <h1 id="headline">Diseño de<br>interiores</h1>
     <p>Proyectos a medida por Astrid Williams</p>
-    <a href="#contacto" class="btn">Solicitar asesoría</a>
+    <a href="contacto.html" class="btn">Solicitar asesoría</a>
   </div>
   <div id="slides" role="group" aria-label="Imágenes de portada"></div>
 </section>
-<section id="servicios" class="block">
-  <div class="lead"><h2 id="tagline">Espacios con alma.</h2><p id="intro"></p></div>
-  <div class="split service-row">
-    <div class="materials"><img src="assets/estudio.webp" loading="lazy" alt="Plano y muestras de madera, piedra y telas del estudio"></div>
-    <div><h2>Servicios</h2><div id="services"></div></div>
+<section class="explore block" aria-label="Descubrí Mareé Studio">
+  <div class="lead reveal"><h2 id="tagline">Espacios con alma.</h2><p id="intro"></p></div>
+  <div class="paths">
+    <a class="reveal" href="proyectos.html"><img id="previewProject" loading="lazy" src="assets/costa.webp" alt=""><span>Ver proyectos</span></a>
+    <a class="reveal" href="servicios.html"><img loading="lazy" src="assets/estudio.webp" alt=""><span>Nuestros servicios</span></a>
   </div>
 </section>
-<section id="proyectos" class="block">
-<div class="head"><div><h2>Proyectos</h2></div>
-<label class="select"><select aria-label="Filtrar por ambiente" id="category"><option value="">Todos los ambientes</option></select></label></div>
-<div id="cards"></div><p class="note">Propuestas conceptuales de interiorismo en San Andreas. Imágenes ilustrativas.</p>
-</section>
-<section id="astrid" class="block split">
-<img src="assets/astrid.webp" id="portrait" alt="Acuarela de Astrid dibujando frente al mar" loading="lazy">
-<div><div class="label">El estudio</div><h2 id="aboutTitle"></h2><p id="about"></p><span class="signature">Astrid Williams</span></div>
-</section>
-<section id="diario" class="block"><h2>Diario del estudio</h2><div id="posts"></div></section>
-<section id="contacto" class="block split">
-<div><div class="label">Contacto</div><h2>Solicitá una asesoría</h2><p>Contame qué tenés en mente. Te contactaré para definir el alcance del trabajo y preparar un presupuesto.</p>
-<p class="note">Usá los datos de tu personaje en San Andreas.</p>
-<a class="text" id="face" href="https://face-es.gta.world/profile/astrid" target="_blank" rel="noopener">Facebrowser de Astrid</a> <a class="text" id="mail" hidden>Correo</a></div>
-<form id="inquiry" method="post"><label class="wide">Servicio que te interesa<select name="service"><option value="">Necesito orientación</option></select></label>
-<label>Nombre y apellido<input name="name" maxlength="90" autocomplete="off" required></label>
-<label>Teléfono IC<input name="phone" type="tel" maxlength="40" autocomplete="off" required></label>
-<label>Propiedad<select name="type"><option>Casa</option><option>Departamento</option><option>Local comercial</option><option>Oficina</option><option>Otra</option></select></label>
-<label>Ubicación<input name="location" placeholder="Barrio o ciudad" maxlength="100"></label>
-<details class="wide extras"><summary>Más detalles y fotos (opcional)</summary><div class="extra-fields"><label>Estilo que te gusta<input name="style" maxlength="100" placeholder="Costero, minimalista…"></label>
-<label>Presupuesto en $ IC<input name="budget" type="number" min="0" max="999999999" placeholder="Opcional"></label>
-<label class="wide">Correo de contacto (opcional)<input name="email" type="email" maxlength="160" autocomplete="off"></label>
-
-<label class="wide">Fotos de referencia (hasta 3, 4 MB cada una)<input name="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
-</div></details><label class="wide">Contame sobre tu proyecto<textarea name="message" rows="3" maxlength="3000" required></textarea></label><button class="btn wide" type="submit">Enviar consulta</button><output role="status" class="wide"></output>
-</form></section>
 </main>
-<footer><span id="foot"></span><a href="#inicio">Volver al inicio</a><a href="admin.html">Administración</a></footer>
-<dialog class="project-view" id="detail" aria-labelledby="title"><button class="close" aria-label="Cerrar">×</button><div class="visual"><img alt="" id="large"><div id="viewer" class="controls"></div></div><div class="story"><div class="label"></div><h2 id="title"></h2><p></p><a href="#contacto" class="text">Quiero consultar</a></div></dialog>
+<footer><span id="foot"></span><a href="index.html">Inicio</a><a href="diario.html">Diario</a><a href="contacto.html">Contacto</a><a href="admin.html">Administración</a></footer>
+
 </body></html>
