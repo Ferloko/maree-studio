@@ -39,7 +39,7 @@ test('Mareé Studio',async t=>{
       const html=await res.text();
       assert.ok(html.includes('data-page="'+page+'"'));
       assert.equal(html.includes('class="hero"'),page==='index');
-      assert.equal(html.includes('id="inquiry"'),page==='contacto');
+      assert.equal(html.includes('id="directForm"'),page==='contacto');
       assert.equal(html.match(/<h1\b/g)?.length,1);
       titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
       const nav=html.match(/<nav\b[\s\S]*?<\/nav>/)[0];
@@ -82,5 +82,25 @@ test('Mareé Studio',async t=>{
     const [after]=await (await request('inquiries',undefined,true)).json();
     assert.equal(after.quote,'500');assert.equal(after.status,'En revisión');
     assert.equal((await (await request('admin',undefined,true)).json()).version,2);
+  });
+  await t.test('Modo creador, permisos, colores, eliminación e historial',async()=>{
+    const content=structuredClone(defaults);
+    const save=async version=>request('save',{version,content},true);
+    assert.equal((await request('save',{version:2,content})).status,403);
+    content.palettes[0].colors[0]='incorrecto';
+    assert.equal((await save(2)).status,400);
+    content.palettes[0].colors[0]='#112233';
+    content.palettes.push({...structuredClone(content.palettes[0]),name:'Azul'});
+    content.services.splice(0,1);
+    content.tips[0].name='¿Qué conservar?';
+    content.paletteImage='assets/costa.webp';
+    assert.equal((await save(2)).status,200);
+    const saved=(await (await request('site')).json()).content;
+    for(const key of ['palettes','services','tips','paletteImage'])assert.deepEqual(saved[key],content[key]);
+    content.palettes=[];content.tips=[];content.services=[];
+    assert.equal((await save(3)).status,200);
+    const empty=(await (await request('site')).json()).content;
+    for(const key of ['palettes','services','tips'])assert.deepEqual(empty[key],[]);
+    assert.equal((await (await request('history/3',undefined,true)).json()).palettes[0].colors[0],'#112233');
   });
 });

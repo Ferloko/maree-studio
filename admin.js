@@ -1,7 +1,7 @@
 import {defaults,esc,api,formatDate,stages} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const panel=$('#panel'),save=$('#save'),picker=$('dialog');
-const tabs=['Resumen','Consultas','Proyectos','Diario','Portada y contacto','Historial'];
+const tabs=['Resumen','Consultas','Proyectos','Diario','Portada y contacto','Historial','Paletas','Consejos','Servicios'];
 const channel='BroadcastChannel' in window?new BroadcastChannel('maree-v2'):null;
 let content,version,media,historyList,messages,dirty=false,tab=0,choose,drag,filter='',timer,mutation=0;
 function notify(text,error=false){
@@ -198,7 +198,16 @@ function history(){
     try{
       const v=JSON.parse(await file.files[0].text());
       if((v.cover&&!/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(v.cover))||!Array.isArray(v.projects)||!Array.isArray(v.posts)||![...v.projects,...v.posts].every(p=>Array.isArray(p.images)&&p.images.every(x=>/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(x)))||!(/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(v.heroImage)))throw Error();
-      if(confirm('¿Cargar esta copia como borrador?')){content=v;changed()}
+      if(v.paletteImage&&!/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(v.paletteImage))throw Error();
+      for(const key of ['tips','services','palettes']){
+        if(v[key]===undefined)continue;
+        if(!Array.isArray(v[key])||v[key].length>40)throw Error();
+        for(const item of v[key]){
+          if(typeof item.name!=='string'||typeof item.tip!=='string')throw Error();
+          if(key==='palettes'&&(!Array.isArray(item.names)||item.names.length!==4||!Array.isArray(item.colors)||item.colors.length!==4||!item.colors.every(c=>/^#[a-f0-9]{6}$/i.test(c))))throw Error();
+        }
+      }
+      if(confirm('¿Cargar esta copia como borrador?')){content=v;changed();show(tab)}
     }catch{notify('Elegí una copia válida de Mareé v2.',true)}
   };
   element('p').textContent='La copia incluye textos y rutas de imágenes de esta instalación. Las consultas y los archivos de la biblioteca se conservan por separado.';
@@ -206,11 +215,56 @@ function history(){
     const row=element('article','tools');
     element('strong','',row).textContent='Versión '+r.id+' · '+new Date(r.created).toLocaleString('es-AR');
     row.append(action('Recuperar borrador',async()=>{
-      if(confirm('¿Cargar esta versión para revisarla antes de guardar?')){content=await api('history/'+r.id);changed()}
+      if(confirm('¿Cargar esta versión para revisarla antes de guardar?')){content=await api('history/'+r.id);changed();show(tab)}
     }));
   }
 }
+function collections(key){
+  const list=content[key];
+  const palette=key==='palettes',tip=key==='tips';
+  const title=palette?'Nueva paleta':tip?'Nuevo consejo':'Nuevo servicio';
+  const bar=element('div','tools');
+  bar.append(action(title,()=>{
+    if(list.length>=40)throw Error('Límite de 40 entradas.');
+    const entry={name:title,tip:''};
+    if(palette)Object.assign(entry,{colors:['#f3e8d8','#cdb999','#a2826e','#5d463e'],names:['Crema','Arena','Tierra','Café']});
+    list.unshift(entry);changed();show(tab);
+  }));
+  if(palette){
+    const image=element('article');
+    element('strong','',image).textContent='Foto junto a las paletas';
+    gallery(image,content,'paletteImage');
+  }
+  if(!list.length)element('p').textContent='Sin entradas. Guardá para retirar el contenido de esta sección.';
+  list.forEach((entry,i)=>{
+    const card=element('article');
+    const tools=element('div','tools',card);
+    const heading=element('strong','',tools);heading.textContent=entry.name;
+    function move(to){list.splice(to,0,...list.splice(i,1));changed();show(tab)}
+    if(i)tools.append(action('Subir',()=>move(i-1)));
+    if(i<list.length-1)tools.append(action('Bajar',()=>move(i+1)));
+    tools.append(action('Eliminar',()=>{
+      if(confirm('¿Eliminar «'+entry.name+'» al guardar?')){list.splice(i,1);changed();show(tab)}
+    }));
+    const fields=element('div','fields',card);
+    field(fields,entry,'name',tip?'Pregunta':'Nombre');
+    fields.querySelector('input').maxLength=tip?180:70;
+    fields.oninput=()=>heading.textContent=entry.name;
+    if(palette){
+      const swatches=element('div','swatch-edit wide',fields);
+      entry.colors.forEach((color,j)=>{
+        const pair=element('div','',swatches);
+        field(pair,entry.colors,j,'Tono '+(j+1),'color');
+        field(pair,entry.names,j,'Nombre del tono');
+        pair.querySelector('input[type=text]').maxLength=40;
+      });
+    }
+    field(fields,entry,'tip',tip?'Respuesta':palette?'Consejo para combinar los colores':'Descripción','area');
+    fields.querySelector('textarea').maxLength=2000;
+  });
+}
 function show(index){
+  for(const k of ['palettes','tips','services','paletteImage'])content[k]??=structuredClone(defaults[k]);
   tab=index;panel.replaceChildren();$('#tabs').replaceChildren();
   tabs.forEach((name,i)=>{
     const b=action(name,async()=>{if(i===1)messages=await api('inquiries');show(i)});
@@ -229,9 +283,10 @@ function show(index){
   else if(tab===2||tab===3)editor(tab===3);
   else if(tab===4){
     const card=element('article'),fields=element('div','fields',card);
-    for(const args of [['brand','Nombre del estudio'],['tagline','Título de servicios'],['intro','Introducción','area'],['aboutTitle','Título de presentación'],['aboutText','Sobre Astrid','area'],['email','Correo','email'],['facebook','Facebrowser','url']])field(fields,content,...args);
+    for(const args of [['brand','Nombre del estudio'],['tagline','Título de inicio'],['intro','Introducción','area'],['aboutTitle','Título de presentación'],['aboutText','Sobre Astrid','area'],['email','Correo','email'],['facebook','Facebrowser','url']])field(fields,content,...args);
     element('h3','',card).textContent='Foto de portada';gallery(card,content,'cover');
     element('h3','',card).textContent='Retrato del estudio';gallery(card,content,'heroImage');
-  }else history();
+  }else if(tab===5)history();
+  else collections(['palettes','tips','services'][tab-6]);
 }
 init();

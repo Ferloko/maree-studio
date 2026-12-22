@@ -177,12 +177,6 @@ function coverGallery(cover,projects){
   };
   select(0);
 }
-const services=[
- ['Diseño y planificación','Analizamos medidas, circulación y luz natural. Recibís una propuesta de distribución con las piezas principales y una guía para aprovechar cada rincón.'],
- ['Mobiliario y decoración','Elegimos muebles, textiles, luminarias y objetos que dialoguen con lo que ya tenés. Preparamos una selección por ambiente y presupuesto.'],
- ['Asesoría de estilo','Partimos de tus referencias y las traducimos en una paleta, un tablero de inspiración y recomendaciones concretas de color e iluminación.'],
- ['Diseño integral','Te acompañamos desde la primera conversación hasta el último detalle. Definimos etapas, coordinamos las decisiones de diseño y revisamos el resultado con vos.']
-];
 function renderRooms(projects){
   const rooms=$('#rooms');
   const seen=new Set();
@@ -203,50 +197,106 @@ function renderRooms(projects){
   $('.room-heading h3').hidden=!seen.size;
 }
 
-const palettes=[
-  {name:'Costa',colors:['#ece5d6','#c6ac8c','#91adb6','#405967'],names:['Lino','Arena','Bruma','Mar'],
-    tip:'Dejá las cortinas en lino claro y repetí el azul del mar en dos detalles separados, como un almohadón y un jarrón al otro lado de la sala.'},
-  {name:'Olivo',colors:['#f1eadd','#cbb78e','#9aa488','#535e45'],names:['Marfil','Trigo','Salvia','Oliva'],
-    tip:'Combiná una encimera clara con frentes en verde salvia. Antes de pintar toda la cocina, probá el tono en una puerta junto a la ventana.'},
-  {name:'Arcilla',colors:['#f3dfc6','#dcaf8c','#b76749','#663e32'],names:['Crema','Miel','Teja','Cacao'],
-    tip:'Probá una manta color teja al pie de la cama. Una pantalla de lino y una mesa de madera oscura equilibran el contraste con las sábanas claras.'}
-];
-if(page==='index'){
-  const buttons=document.querySelectorAll('.tones button');
-  function choosePalette(index){
-    const {name,colors,names,tip}=palettes[index];
-    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
-    $('#swatches').innerHTML=colors.map((color,i)=>'<span style="--tone:'+color+'">'+names[i]+'</span>').join('');
-    $('#paletteTip').textContent=tip;
-    $('#paletteLink').href='contacto.html?'+new URLSearchParams({servicio:services[2][0],paleta:name});
-  }
-  buttons.forEach((b,i)=>b.onclick=()=>choosePalette(i));
-  choosePalette(0);
-}
-if(page==='contacto'){
-  const selected=palettes.find(p=>p.name===new URLSearchParams(location.search).get('paleta'));
-  const message=$('textarea[name="message"]');
-  if(selected&&!message.value)message.value='Me interesa la paleta '+selected.name+' ('+selected.names.join(', ')+'). ';
-}
+const formMarkup=`<form id="inquiry" method="post"><label class="wide">Servicio que te interesa<select name="service"><option value="">Necesito orientación</option></select></label>
+<label>Nombre y apellido<input name="name" maxlength="90" autocomplete="off" required></label>
+<label>Teléfono IC<input name="phone" type="tel" maxlength="40" autocomplete="off" required></label>
+<label>Propiedad<select name="type"><option>Casa</option><option>Departamento</option><option>Local comercial</option><option>Oficina</option><option>Otra</option></select></label>
+<label>Ubicación<input name="location" placeholder="Barrio o ciudad" maxlength="100"></label>
+<details class="wide extras"><summary>Más detalles y fotos (opcional)</summary><div class="extra-fields"><label>Estilo que te gusta<input name="style" maxlength="100" placeholder="Costero, minimalista…"></label>
+<label>Presupuesto en $ IC<input name="budget" type="number" min="0" max="999999999" placeholder="Opcional"></label>
+<label class="wide">Correo de contacto (opcional)<input name="email" type="email" maxlength="160" autocomplete="off"></label>
 
-const serviceField=$('select[name="service"]');
-for(const [name,desc] of services){
-  if(serviceField){
-    const selected=new URLSearchParams(location.search).get('servicio')===name;
-    serviceField.add(new Option(name,name,selected,selected));
-  }
-  if(page!=='servicios')continue;
-  const item=document.createElement('details');
-  item.name='services';
-  item.open=name===services[0][0];
-  item.innerHTML='<summary>'+esc(name)+'</summary><p>'+esc(desc)+'</p>';
-  const link=document.createElement('a');
-  link.textContent='Solicitar este servicio';
-  link.href='contacto.html?servicio='+encodeURIComponent(name);
-  link.className='text';
-  item.append(link);
-  $('#services').append(item);
+<label class="wide">Fotos de referencia (hasta 3, 4 MB cada una)<input name="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+</div></details><label class="wide">Contame sobre tu proyecto<textarea name="message" rows="3" maxlength="3000" required></textarea></label><button class="btn wide" type="submit">Enviar consulta</button><output role="status" class="wide"></output>
+</form>`;
+const consult=document.createElement('dialog');
+consult.id='consult';
+consult.setAttribute('aria-labelledby','consultTitle');
+consult.innerHTML=`<button type="button" class="close" aria-label="Cerrar asesoría">×</button>
+  <div class="request-grid"><div class="request-cover"><img loading="lazy" src="assets/estudio.webp" alt=""></div>
+  <div class="request-body"><div class="label">Mareé Studio</div>
+  <h2 id="consultTitle">Hablemos de tu espacio</h2>
+  <p>Usá los datos de tu personaje en San Andreas.</p></div></div>`;
+document.body.append(consult);
+const slot=consult.querySelector('.request-body');
+const direct=$('#directForm');
+(direct||slot).insertAdjacentHTML('beforeend',formMarkup);
+const form=$('#inquiry');
+const serviceField=form.elements.service;
+for(const s of defaults.services)serviceField.add(new Option(s.name,s.name));
+let previousPrompt='',firstLoad=true;
+function preset(params){
+  const choice=params.get('servicio')||'';
+  if([...serviceField.options].some(o=>o.value===choice))serviceField.value=choice;
+  const message=form.elements.message;
+  const prompt=params.get('referencia')||'';
+  if(!message.value||message.value===previousPrompt)message.value=prompt;
+  previousPrompt=prompt;
 }
+consult.querySelector('.close').onclick=()=>consult.close();
+consult.onclose=()=>{if(direct)direct.append(form)};
+consult.onclick=e=>{if(e.target===consult)consult.close()};
+document.addEventListener('click',e=>{
+  const link=e.target.closest('a[href^="contacto.html"]');
+  if(!link||link.closest('footer')||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button!==0)return;
+  e.preventDefault();
+  const params=new URL(link.href).searchParams;
+  if(link.closest('.story'))params.set('referencia','Me interesa una propuesta inspirada en «'+$('#title').textContent+'». ');
+  if(!form.querySelector('button').disabled){
+    form.querySelector('output').textContent='';
+    preset(params);
+  }
+  slot.append(form);
+  consult.showModal();
+  consult.scrollTop=0;
+});
+function sections(data){
+  const {palettes,tips,services,paletteImage}={...defaults,...data};
+  const selected=serviceField.value;
+  serviceField.length=1;
+  for(const item of services)serviceField.add(new Option(item.name,item.name));
+  serviceField.value=services.some(s=>s.name===selected)?selected:'';
+  if(firstLoad){
+    const params=new URLSearchParams(location.search);
+    const pal=palettes.find(p=>p.name===params.get('paleta'));
+    if(pal)params.set('referencia',palettePrompt(pal));
+    if(page==='contacto')preset(params);
+    firstLoad=false;
+  }
+  if(page==='servicios'){
+    $('#services').innerHTML=services.map(({name,tip},i)=>
+      '<details name="services" '+(i?'':'open')+'><summary>'+esc(name)+'</summary><p>'+esc(tip)+'</p><a class="text" href="contacto.html?servicio='+encodeURIComponent(name)+'">Solicitar este servicio</a></details>'
+    ).join('')||'<a class="text" href="contacto.html">Solicitar asesoría</a>';
+  }
+  if(page!=='index')return;
+  $('.advice').hidden=!tips.length;
+  $('#tips').innerHTML=tips.map(({name,tip},i)=>
+    '<details name="tips" '+(i?'':'open')+'><summary>'+esc(name)+'</summary><p>'+esc(tip)+'</p></details>'
+  ).join('');
+  $('.palette').hidden=!palettes.length;
+  if(!palettes.length)return;
+  $('.palette img').src=paletteImage;
+  const tones=$('.tones');
+  const active=tones.querySelector('[aria-pressed=true]')?.textContent;
+  function choose(p){
+    for(const b of tones.children)b.setAttribute('aria-pressed',String(b.textContent===p.name));
+    $('#swatches').replaceChildren(...p.colors.map((color,i)=>{
+      const swatch=document.createElement('span');
+      swatch.style.setProperty('--tone',color);
+      swatch.textContent=p.names[i];
+      return swatch;
+    }));
+    $('#paletteTip').textContent=p.tip;
+    const servicio=services.find(s=>s.name==='Asesoría de estilo')?.name||'';
+    $('#paletteLink').href='contacto.html?'+new URLSearchParams({servicio,paleta:p.name,referencia:palettePrompt(p)});
+  }
+  tones.replaceChildren(...palettes.map(p=>{
+    const b=document.createElement('button');
+    b.textContent=p.name;b.onclick=()=>choose(p);return b;
+  }));
+  choose(palettes.find(p=>p.name===active)||palettes[0]);
+}
+function palettePrompt(p){return 'Me interesa la paleta '+p.name+' ('+p.names.join(', ')+'). '}
 
 function carousel(node,items,show){
   let n=0;
@@ -269,16 +319,41 @@ function carousel(node,items,show){
 const modal=$('#detail');
 if(modal){
   modal.querySelector('.close').onclick=()=>modal.close();
-  $('.story a').onclick=()=>modal.close();
+
   modal.onclick=e=>{
     const rect=modal.getBoundingClientRect();
     if(e.target===modal&&(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom))modal.close();
   };
 }
+function zoom(project,index){
+  const viewer=$('#zoom');
+  const move=carousel($('#viewer'),project.images,(src,i)=>{
+    $('#large').src=src;$('#large').alt=project.title+' · '+(i+1);
+  });
+  move(index);
+  viewer.querySelector('button.close').onclick=()=>viewer.close();
+  viewer.onkeydown=e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)};
+  viewer.showModal();
+}
 function openItem(p){
   $('#title').textContent=p.title;
   $('.story p').textContent=p.body||p.detail;
   $('.story .label').textContent=[p.category,p.date?formatDate(p.date):p.description].filter(Boolean).join(' · ');
+  if(page==='proyectos'){
+    const grid=$('#photos');
+    grid.replaceChildren();
+    p.images.forEach((src,i)=>{
+      const tile=document.createElement('button');
+      const img=new Image();
+      img.src=src;img.alt=p.title+' · '+(i+1);img.loading=i<4?'eager':'lazy';
+      tile.append(img);
+      tile.onclick=()=>zoom(p,i);
+      grid.append(tile);
+    });
+    grid.hidden=!p.images.length;
+    modal.showModal();modal.scrollTop=0;
+    return;
+  }
   const move=carousel($('#viewer'),p.images.length?p.images:['assets/estudio.webp'],(src,i)=>{
     if(!motion.matches)$('#large').animate([{opacity:.4},{opacity:1}],{duration:380});
     $('#large').src=src;$('#large').alt=p.title+' · '+(i+1);
@@ -306,6 +381,7 @@ let signature='';
 function render(data){
   if(signature===JSON.stringify(data))return;
   signature=JSON.stringify(data);
+  sections(data);
   const {brand,tagline,intro,aboutTitle,aboutText,heroImage,email,facebook,projects,posts}=data;
   document.title=title+' | '+brand;
   $('.wordmark span').textContent=brand.replace(/\s+studio$/i,'');
@@ -375,8 +451,7 @@ async function refresh(){
 refresh();
 window.addEventListener('focus',refresh);
 if('BroadcastChannel' in window)new BroadcastChannel('maree-v2').onmessage=refresh;
-const form=$('#inquiry');
-if(form)form.onsubmit=async e=>{
+form.onsubmit=async e=>{
   e.preventDefault();
   const output=form.querySelector('output'),button=form.querySelector('button');
   const body=new FormData(form);

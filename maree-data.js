@@ -1,4 +1,20 @@
 export const defaults = {
+  palettes:[
+  {name:'Costa',colors:['#ece5d6','#c6ac8c','#91adb6','#405967'],names:['Lino','Arena','Bruma','Mar'],
+    tip:'Dejá las cortinas en lino claro y repetí el azul del mar en dos detalles separados, como un almohadón y un jarrón al otro lado de la sala.'},
+  {name:'Olivo',colors:['#f1eadd','#cbb78e','#9aa488','#535e45'],names:['Marfil','Trigo','Salvia','Oliva'],
+    tip:'Combiná una encimera clara con frentes en verde salvia. Antes de pintar toda la cocina, probá el tono en una puerta junto a la ventana.'},
+  {name:'Arcilla',colors:['#f3dfc6','#dcaf8c','#b76749','#663e32'],names:['Crema','Miel','Teja','Cacao'],
+    tip:'Probá una manta color teja al pie de la cama. Una pantalla de lino y una mesa de madera oscura equilibran el contraste con las sábanas claras.'}
+],
+  tips:[{"name": "¿Cómo sé si el sofá va a caber?", "tip": "Marcá el contorno del sofá en el piso con cinta de papel. Abrí la puerta, caminá hasta la ventana y probá sacar una silla del comedor. Si tenés que esquivar la cinta, probá con menos profundidad o cambiá la orientación."}, {"name": "¿Por qué mi sala se ve fría de noche?", "tip": "Apagá la luz del techo y acercá una lámpara de mesa al sofá. Probá dirigir la luz hacia una pared clara. El reflejo suaviza las sombras y te ayuda a decidir dónde hace falta un segundo punto de luz."}, {"name": "¿Qué puedo conservar al redecorar?", "tip": "Elegí una pieza que quieras seguir usando. Si es una mesa de nogal, llevá una foto de la veta cuando elijas las sillas. Probá una muestra de tela junto a la madera antes de tapizarlas."}, {"name": "¿Qué preparo para la primera consulta?", "tip": "Contame qué ambiente querés cambiar y qué te incomoda al usarlo. Si tenés fotos, elegí una desde la entrada, otra desde el lado opuesto y una del detalle que quieras conservar. Podés adjuntarlas en el formulario."}],
+  services:[
+ ['Diseño y planificación','Analizamos medidas, circulación y luz natural. Recibís una propuesta de distribución con las piezas principales y una guía para aprovechar cada rincón.'],
+ ['Mobiliario y decoración','Elegimos muebles, textiles, luminarias y objetos que dialoguen con lo que ya tenés. Preparamos una selección por ambiente y presupuesto.'],
+ ['Asesoría de estilo','Partimos de tus referencias y las traducimos en una paleta, un tablero de inspiración y recomendaciones concretas de color e iluminación.'],
+ ['Diseño integral','Te acompañamos desde la primera conversación hasta el último detalle. Definimos etapas, coordinamos las decisiones de diseño y revisamos el resultado con vos.']
+].map(([name,tip])=>({name,tip})),
+  paletteImage:'assets/estudio.webp',
   brand:'Mareé Studio', tagline:'Espacios con alma.',
   intro:'Diseñamos interiores serenos, donde la luz, las texturas y tu historia encuentran su lugar.',
   aboutTitle:'Hola, soy Astrid.',

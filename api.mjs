@@ -26,7 +26,27 @@ function validate(s){
     return {...base,body:str(p.body,16000),published:p.published===true,date:new Date(p.date).toISOString()};
   }
   check(!s.facebook||/^https:\/\/face-es\.gta\.world\//.test(s.facebook),'Usá un enlace de Facebrowser.');
-  return {brand:str(s.brand,50,true),tagline:str(s.tagline,90,true),intro:str(s.intro,500),
+  const extra={};
+  if(s.paletteImage!==undefined)extra.paletteImage=image(s.paletteImage);
+  for(const key of ['palettes','tips','services']){
+    if(s[key]===undefined)continue;
+    check(Array.isArray(s[key])&&s[key].length<=40,'Cada sección admite hasta 40 entradas.');
+    const used=new Set();
+    extra[key]=s[key].map(entry=>{
+      check(entry&&typeof entry==='object');
+      const name=str(entry.name,key==='tips'?180:70,true);
+      check(!used.has(name.toLowerCase()),'Hay títulos repetidos en la misma sección.');
+      used.add(name.toLowerCase());
+      const item={name,tip:str(entry.tip,2000)};
+      if(key==='palettes'){
+        check(Array.isArray(entry.colors)&&Array.isArray(entry.names)&&entry.colors.length===4&&entry.names.length===4,'Cada paleta necesita cuatro tonos.');
+        item.colors=entry.colors.map(c=>{check(typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c),'Color inválido.');return c});
+        item.names=entry.names.map(n=>str(n,40,true));
+      }
+      return item;
+    });
+  }
+  return {...extra,brand:str(s.brand,50,true),tagline:str(s.tagline,90,true),intro:str(s.intro,500),
     aboutTitle:str(s.aboutTitle,110),aboutText:str(s.aboutText,6000),heroImage:image(s.heroImage),cover:image(s.cover||"assets/salon.webp"),
     email:email(s.email),facebook:str(s.facebook,350),
     projects:s.projects.map(p=>item(p,false)),posts:s.posts.map(p=>item(p,true))};

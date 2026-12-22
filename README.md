@@ -25,7 +25,12 @@ npm start
 
 Abrí [la web](http://127.0.0.1:3000) y [el panel](http://127.0.0.1:3000/admin.html). El usuario local es `astrid`. El servidor escucha en la dirección de bucle local y bloquea Administración si falta la contraseña. Para cerrar la sesión de autenticación básica, cerrá la ventana privada del navegador. Con `npm test` se prueba el servidor en una carpeta temporal.
 
-## Edición y consultas
+## Modo creador y consultas
+
+Desde el pie de página abrí Modo creador. En Paletas podés editar cuatro tonos por combinación, sus nombres, el consejo y la foto compartida. Consejos y Servicios permiten agregar, editar, reordenar o quitar entradas. Guardá para aplicar los cambios. Si retirás todas las paletas o todos los consejos, la sección correspondiente se oculta. Historial permite recuperar una versión como borrador.
+
+Solicitar asesoría abre un formulario emergente. La página Contacto sigue disponible. En Proyectos, abrí una ficha y seleccioná una imagen para ampliarla.
+
 
 - Probá Enviar consulta y abrí Consultas en el panel. El servicio elegido en la web queda guardado con la consulta. Podés adjuntar hasta tres imágenes de 4 MB. La bandeja admite filtros, cambios de estado y presupuestos privados. No se envían correos automáticos.
 - En Proyectos podés arrastrar el título de cada ficha, usar Subir y Bajar, elegir portada y adjuntar fotos. En Portada y contacto, Foto de portada controla la imagen inicial. El carrusel añade hasta tres fotos de proyectos distintos. El desplazamiento tiene un efecto parallax suave que respeta la preferencia de movimiento reducido. Los interiores iniciales son imágenes conceptuales generadas para la propuesta y la acuarela proviene del sitio original.

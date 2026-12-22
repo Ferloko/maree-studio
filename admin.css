@@ -32,3 +32,7 @@ input[type=checkbox]{width:auto;display:inline-block;margin-right:10px}
 p{white-space:pre-line;overflow-wrap:anywhere;max-width:none}
 .btn{min-height:42px;padding:0 22px}
 @media(max-width:650px){header{gap:12px}header .text{margin-right:0;font-size:14px}.btn{padding:0 14px}.fields{grid-template-columns:1fr}#tabs{gap:4px 16px}.logo img{display:none}}
+.swatch-edit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.swatch-edit input[type=color]{height:72px;width:100%;border:0;padding:2px;cursor:pointer}
+.swatch-edit label{display:block;margin-bottom:10px}
+@media(max-width:680px){.swatch-edit{grid-template-columns:1fr 1fr}}
