@@ -183,6 +183,52 @@ const services=[
  ['Asesoría de estilo','Partimos de tus referencias y las traducimos en una paleta, un tablero de inspiración y recomendaciones concretas de color e iluminación.'],
  ['Diseño integral','Te acompañamos desde la primera conversación hasta el último detalle. Definimos etapas, coordinamos las decisiones de diseño y revisamos el resultado con vos.']
 ];
+function renderRooms(projects){
+  const rooms=$('#rooms');
+  const seen=new Set();
+  for(const child of rooms.children)observer?.unobserve(child);
+  rooms.replaceChildren();
+  for(const {category,images} of projects){
+    if(!category||!images[0]||seen.has(category))continue;
+    seen.add(category);
+    const link=document.createElement('a');
+    link.className='reveal';
+    link.href='proyectos.html?ambiente='+encodeURIComponent(category);
+    link.innerHTML='<div><img loading="lazy" alt="" src="'+esc(images[0])+'"></div><span>'+esc(category)+'</span>';
+    link.style.setProperty('--i',seen.size-1);
+    rooms.append(link);
+    observe(link);
+    if(seen.size===4)break;
+  }
+  $('.room-heading h3').hidden=!seen.size;
+}
+
+const palettes=[
+  {name:'Costa',colors:['#ece5d6','#c6ac8c','#91adb6','#405967'],names:['Lino','Arena','Bruma','Mar'],
+    tip:'Dejá las cortinas en lino claro y repetí el azul del mar en dos detalles separados, como un almohadón y un jarrón al otro lado de la sala.'},
+  {name:'Olivo',colors:['#f1eadd','#cbb78e','#9aa488','#535e45'],names:['Marfil','Trigo','Salvia','Oliva'],
+    tip:'Combiná una encimera clara con frentes en verde salvia. Antes de pintar toda la cocina, probá el tono en una puerta junto a la ventana.'},
+  {name:'Arcilla',colors:['#f3dfc6','#dcaf8c','#b76749','#663e32'],names:['Crema','Miel','Teja','Cacao'],
+    tip:'Probá una manta color teja al pie de la cama. Una pantalla de lino y una mesa de madera oscura equilibran el contraste con las sábanas claras.'}
+];
+if(page==='index'){
+  const buttons=document.querySelectorAll('.tones button');
+  function choosePalette(index){
+    const {name,colors,names,tip}=palettes[index];
+    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+    $('#swatches').innerHTML=colors.map((color,i)=>'<span style="--tone:'+color+'">'+names[i]+'</span>').join('');
+    $('#paletteTip').textContent=tip;
+    $('#paletteLink').href='contacto.html?'+new URLSearchParams({servicio:services[2][0],paleta:name});
+  }
+  buttons.forEach((b,i)=>b.onclick=()=>choosePalette(i));
+  choosePalette(0);
+}
+if(page==='contacto'){
+  const selected=palettes.find(p=>p.name===new URLSearchParams(location.search).get('paleta'));
+  const message=$('textarea[name="message"]');
+  if(selected&&!message.value)message.value='Me interesa la paleta '+selected.name+' ('+selected.names.join(', ')+'). ';
+}
+
 const serviceField=$('select[name="service"]');
 for(const [name,desc] of services){
   if(serviceField){
@@ -268,7 +314,7 @@ function render(data){
   if(page==='index'){
     $('#tagline').textContent=tagline;
     $('#intro').textContent=intro;
-    $('#previewProject').src=projects.find(p=>p.images.length)?.images[0]||'assets/costa.webp';
+    renderRooms(projects);
     coverGallery(data.cover,projects);
     scheduleScroll();
   }
@@ -287,11 +333,17 @@ function render(data){
   }
   if(page!=='proyectos')return;
   const sel=$('#category');
-  const old=sel.value;
+  const old=sel.options.length>1?sel.value:new URLSearchParams(location.search).get('ambiente');
   sel.innerHTML='<option value="">Todos los ambientes</option>';
   for(const c of new Set(projects.map(p=>p.category).filter(Boolean)))sel.add(new Option(c,c));
   if(projects.some(p=>p.category===old))sel.value=old;
-  sel.onchange=()=>cards('#cards',projects.filter(p=>!sel.value||p.category===sel.value));
+  sel.onchange=()=>{
+    const url=new URL(location.href);
+    if(sel.value)url.searchParams.set('ambiente',sel.value);
+    else url.searchParams.delete('ambiente');
+    history.replaceState(history.state,'',url);
+    cards('#cards',projects.filter(p=>!sel.value||p.category===sel.value));
+  };
   sel.onchange();
   $('#proyectos .note').textContent=projects.length?'Propuestas conceptuales de interiorismo en San Andreas. Imágenes ilustrativas.':'Próximamente, nuevos proyectos.';
 }
