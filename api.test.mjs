@@ -31,7 +31,7 @@ test('Mareé Studio',async t=>{
     assert.equal((await request('save',{content:defaults,version:0})).status,403);
   });
   await t.test('Navegación entre páginas independientes',async()=>{
-    const pages=['index','proyectos','servicios','estudio','diario','contacto'];
+    const pages=['index','proyectos','proyecto','servicios','estudio','diario','contacto'];
     const titles=new Set();
     for(const page of pages){
       const res=await fetch(base+page+'.html');
@@ -43,7 +43,7 @@ test('Mareé Studio',async t=>{
       assert.equal(html.match(/<h1\b/g)?.length,1);
       titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
       const nav=html.match(/<nav\b[\s\S]*?<\/nav>/)[0];
-      for(const to of pages)assert.ok(nav.includes('href="'+to+'.html"'));
+      for(const to of pages.filter(to=>to!=='proyecto'))assert.ok(nav.includes('href="'+to+'.html"'));
       assert.ok(!nav.includes('href="#'));
     }
     assert.equal(titles.size,pages.length);

@@ -29,7 +29,7 @@ Abrí [la web](http://127.0.0.1:3000) y [el panel](http://127.0.0.1:3000/admin.h
 
 Desde el pie de página abrí Modo creador. En Paletas podés editar cuatro tonos por combinación, sus nombres, el consejo y la foto compartida. Consejos y Servicios permiten agregar, editar, reordenar o quitar entradas. Guardá para aplicar los cambios. Si retirás todas las paletas o todos los consejos, la sección correspondiente se oculta. Historial permite recuperar una versión como borrador.
 
-Solicitar asesoría abre un formulario emergente. La página Contacto sigue disponible. En Proyectos, abrí una ficha y seleccioná una imagen para ampliarla.
+Solicitar asesoría abre un formulario emergente. La página Contacto sigue disponible. Cada proyecto abre su propia página con una imagen a pantalla completa. Usá las flechas para pasar las fotos y desplazate para ver los detalles. El enlace se genera a partir del título.
 
 
 - Probá Enviar consulta y abrí Consultas en el panel. El servicio elegido en la web queda guardado con la consulta. Podés adjuntar hasta tres imágenes de 4 MB. La bandeja admite filtros, cambios de estado y presupuestos privados. No se envían correos automáticos.

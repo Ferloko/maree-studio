@@ -325,35 +325,50 @@ if(modal){
     if(e.target===modal&&(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom))modal.close();
   };
 }
-function zoom(project,index){
-  const viewer=$('#zoom');
-  const move=carousel($('#viewer'),project.images,(src,i)=>{
-    $('#large').src=src;$('#large').alt=project.title+' · '+(i+1);
+function projectKeys(projects){
+  const used=new Set();
+  return new Map(projects.map(p=>{
+    const base=p.title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'diseno';
+    let key=base,n=1;
+    while(used.has(key))key=base+'-'+(++n);
+    used.add(key);
+    return [p,key];
+  }));
+}
+function showProject(projects,keys,brand){
+  const params=new URLSearchParams(location.search);
+  const project=projects.find(p=>keys.get(p)===params.get('id'));
+  const back=new URL('proyectos.html',location.href);
+  if(params.has('ambiente'))back.searchParams.set('ambiente',params.get('ambiente'));
+  $('#back').href=back.href;
+  $('#more').hidden=$('#ficha').hidden=!project;
+  document.onkeydown=null;
+  if(!project){
+    $('#title').textContent='Proyecto no disponible';
+    $('#place').textContent='';
+    $('#scene').hidden=$('#frames').hidden=true;
+    return;
+  }
+  document.title=project.title+' | '+brand;
+  $('#title').textContent=project.title;
+  $('#place').textContent=[project.category,project.description].filter(Boolean).join(' · ');
+  $('#ficha p').textContent=project.detail;
+  const img=$('#scene');
+  img.hidden=false;
+  const move=carousel($('#frames'),project.images.length?project.images:['assets/estudio.webp'],(src,i)=>{
+    img.src=src;img.alt=project.title+' · '+(i+1);
+    if(!motion.matches)img.animate([{opacity:.55},{opacity:1}],{duration:350});
   });
-  move(index);
-  viewer.querySelector('button.close').onclick=()=>viewer.close();
-  viewer.onkeydown=e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)};
-  viewer.showModal();
+  document.onkeydown=e=>{
+    if(document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==='ArrowRight')move(1);
+    if(e.key==='ArrowLeft')move(-1);
+  };
 }
 function openItem(p){
   $('#title').textContent=p.title;
   $('.story p').textContent=p.body||p.detail;
   $('.story .label').textContent=[p.category,p.date?formatDate(p.date):p.description].filter(Boolean).join(' · ');
-  if(page==='proyectos'){
-    const grid=$('#photos');
-    grid.replaceChildren();
-    p.images.forEach((src,i)=>{
-      const tile=document.createElement('button');
-      const img=new Image();
-      img.src=src;img.alt=p.title+' · '+(i+1);img.loading=i<4?'eager':'lazy';
-      tile.append(img);
-      tile.onclick=()=>zoom(p,i);
-      grid.append(tile);
-    });
-    grid.hidden=!p.images.length;
-    modal.showModal();modal.scrollTop=0;
-    return;
-  }
   const move=carousel($('#viewer'),p.images.length?p.images:['assets/estudio.webp'],(src,i)=>{
     if(!motion.matches)$('#large').animate([{opacity:.4},{opacity:1}],{duration:380});
     $('#large').src=src;$('#large').alt=p.title+' · '+(i+1);
@@ -361,18 +376,23 @@ function openItem(p){
   modal.onkeydown=e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)};
   modal.showModal();modal.scrollTop=0;
 }
-function cards(target,list,journal=false){
+function cards(target,list,journal=false,keys){
   const box=$(target);
   for(const item of box.children)observer?.unobserve(item);
   box.replaceChildren();
   for(const p of list){
-    const b=document.createElement('button');
+    const b=document.createElement(journal?'button':'a');
     const title='<strong>'+esc(p.title)+'</strong>';
     const info='<span>'+esc([p.category,journal?formatDate(p.date):p.description].filter(Boolean).join(' · '))+'</span>';
     b.className='tile reveal';
     b.style.setProperty('--i',box.childElementCount%3);
     b.innerHTML='<div><img loading="lazy" src="'+esc(p.images[0]||'assets/estudio.webp')+'" alt=""></div>'+(journal?info+title:title+info);
-    b.onclick=()=>openItem(p);
+    if(journal)b.onclick=()=>openItem(p);
+    else{
+      const params=new URLSearchParams({id:keys.get(p)});
+      if($('#category').value)params.set('ambiente',$('#category').value);
+      b.href='proyecto.html?'+params;
+    }
     box.append(b);
     observe(b);
   }
@@ -407,7 +427,9 @@ function render(data){
     cards('#posts',posts,true);
     $('#emptyJournal').hidden=Boolean(posts.length);
   }
+  if(page==='proyecto')return showProject(projects,projectKeys(projects),brand);
   if(page!=='proyectos')return;
+  const keys=projectKeys(projects);
   const sel=$('#category');
   const old=sel.options.length>1?sel.value:new URLSearchParams(location.search).get('ambiente');
   sel.innerHTML='<option value="">Todos los ambientes</option>';
@@ -418,7 +440,7 @@ function render(data){
     if(sel.value)url.searchParams.set('ambiente',sel.value);
     else url.searchParams.delete('ambiente');
     history.replaceState(history.state,'',url);
-    cards('#cards',projects.filter(p=>!sel.value||p.category===sel.value));
+    cards('#cards',projects.filter(p=>!sel.value||p.category===sel.value),false,keys);
   };
   sel.onchange();
   $('#proyectos .note').textContent=projects.length?'Propuestas conceptuales de interiorismo en San Andreas. Imágenes ilustrativas.':'Próximamente, nuevos proyectos.';
