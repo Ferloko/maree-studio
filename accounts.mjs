@@ -7,7 +7,7 @@ async function hash(password,salt=randomBytes(16).toString('hex')){
 }
 export async function accounts(sql,initial){
   const get=login=>sql.prepare('SELECT * FROM accounts WHERE login=?').get(login);
-  if(!get('4strid')&&initial?.length>=16){
+  if(!get('4strid')&&initial?.length>=8){
     sql.prepare('INSERT INTO accounts VALUES (?,?,?)').run('admin','4strid',await hash(initial));
   }
   const attempts=new Map();
@@ -34,7 +34,7 @@ export async function accounts(sql,initial){
       attempts.set(k,entry);
       if(++entry.count>(k.startsWith('ip:')?80:12))return reply(429,'Demasiados intentos. Probá en diez minutos.');
     }
-    if(typeof b.password!=='string'||b.password.length<12||b.password.length>256)return reply(400,'Usá entre 12 y 256 caracteres.');
+    if(typeof b.password!=='string'||b.password.length<8||b.password.length>256)return reply(400,'Usá entre 8 y 256 caracteres.');
     let row=get(login);
     if(route==='/api/register'){
       const name=String(b.name||'').trim(),phone=String(b.phone||'').trim();
@@ -52,7 +52,7 @@ export async function accounts(sql,initial){
       const result=await hash(b.password,row?.secret.split(':')[0]);
       if(!row||!timingSafeEqual(Buffer.from(result),Buffer.from(row.secret))||get(login).secret!==row.secret)return reply(401,'Usuario o contraseña incorrectos.');
       if(route==='/api/password'){
-        if(user?.id!==row.id||typeof b.next!=='string'||b.next.length<16||b.next.length>256)return reply(400,'La nueva contraseña debe tener entre 16 y 256 caracteres.');
+        if(user?.id!==row.id||typeof b.next!=='string'||b.next.length<8||b.next.length>256)return reply(400,'La nueva contraseña debe tener entre 8 y 256 caracteres.');
         const replacement=await hash(b.next);
         if(!sql.prepare('UPDATE accounts SET secret=? WHERE id=? AND secret=?').run(replacement,row.id,row.secret).changes)return reply(409,'Iniciá sesión de nuevo.');
         sql.prepare('DELETE FROM sessions WHERE owner=?').run(row.id);

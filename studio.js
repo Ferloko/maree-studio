@@ -610,7 +610,7 @@ function display(mode){
   }
   const activate=mode==='activate'&&identity.owner&&identity.setup;
   const register=mode==='register'||activate,change=mode==='password',edit=mode==='profile';
-  const minimum=activate?16:12;
+  const minimum=8;
   const label=activate?'Crear contraseña y entrar':edit?'Guardar y continuar':change?'Guardar contraseña':title[mode];
   const passwordField=(name,caption,autocomplete,min)=>`<label>${caption}
     <span class="secret-field"><input type="password" name="${name}" autocomplete="${autocomplete}" minlength="${min}" maxlength="256" required placeholder="${autocomplete==='new-password'?'Mínimo '+min+' caracteres':'Tu contraseña'}">
@@ -631,8 +631,8 @@ function display(mode){
   area.innerHTML=tabs+help+'<form method="post">'+login+
     ((register&&!activate)||edit?fields:'')+
     (edit?'':passwordField('password',change?'Contraseña actual':register?'Nueva contraseña':'Contraseña',register?'new-password':'current-password',minimum))+
-    (change?passwordField('next','Nueva contraseña','new-password',16):'')+
-    (register||change?passwordField('confirmation','Confirmar contraseña','new-password',change?16:minimum):'')+
+    (change?passwordField('next','Nueva contraseña','new-password',minimum):'')+
+    (register||change?passwordField('confirmation','Confirmar contraseña','new-password',minimum):'')+
     '<button class="btn" type="submit">'+label+'</button></form>'+secondary;
   for(const toggle of area.querySelectorAll('.reveal-secret')){
     toggle.onclick=()=>{
