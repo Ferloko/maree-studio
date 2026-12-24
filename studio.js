@@ -524,3 +524,57 @@ function personalize(data){
     $('main').append(section);observe(section);
   }
 }
+
+// The gesture only reveals the sign-in link. The server authorizes the panel and API.
+function installStudioAccess(){
+  const foot=$('#foot');
+  const gate=document.createElement('dialog');
+  gate.id='studio-access';
+  gate.setAttribute('aria-labelledby','access-heading');
+  gate.innerHTML=`<button class="close" aria-label="Cerrar acceso" type="button">×</button>
+    <div class="access-content">
+      <img width="48" height="48" src="assets/concha.svg" alt="">
+      <div class="label">Mareé Studio</div>
+      <h2 id="access-heading">Acceso privado</h2>
+      <p role="status"></p>
+      <a class="btn" target="_top" hidden></a>
+    </div>`;
+  document.body.append(gate);
+  const link=gate.querySelector('a'),status=gate.querySelector('p');
+  gate.querySelector('button').onclick=()=>gate.close();
+  gate.addEventListener('click',e=>{if(e.target===gate)gate.close()});
+  async function open(){
+    if(document.querySelector('dialog[open]'))return;
+    link.hidden=true;
+    link.removeAttribute('href');
+    status.textContent='Comprobando el acceso…';
+    gate.showModal();
+    try{
+      const {provider,owner}=await api('studio-access');
+      if(provider==='chatgpt'){
+        link.href=owner?'/admin.html':'/signin-with-chatgpt?return_to=%2Fadmin.html';
+        link.textContent=owner?'Entrar al panel':'Continuar con ChatGPT';
+        status.textContent=owner?'Sesión verificada. Podés administrar el estudio.':'Ingresá con la cuenta propietaria del estudio.';
+      }else if(provider==='local'){
+        link.href='admin.html';
+        link.textContent='Iniciar sesión';
+        status.textContent='El navegador te pedirá el usuario y la contraseña del estudio si no tenés una sesión activa.';
+      }else throw Error();
+      link.hidden=false;
+    }catch{
+      status.textContent='No se pudo conectar con el servidor del estudio. Cerrá esta ventana y volvé a intentar.';
+    }
+  }
+  let taps=0,start=0;
+  foot.addEventListener('click',()=>{
+    const now=performance.now();
+    if(!taps||now-start>1800){start=now;taps=0}
+    if(++taps===3){taps=0;open()}
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.repeat||e.ctrlKey||e.metaKey||!e.altKey||!e.shiftKey||e.code!=='KeyM')return;
+    if(e.target.closest('input,textarea,select,[contenteditable]'))return;
+    e.preventDefault();open();
+  });
+}
+installStudioAccess();

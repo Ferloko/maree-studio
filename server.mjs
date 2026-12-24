@@ -38,6 +38,11 @@ createServer(async(req,res)=>{
     const supplied=Buffer.from(req.headers.authorization||'');
     const admin=Boolean(auth&&auth.length===supplied.length&&timingSafeEqual(auth,supplied));
     res.setHeader('X-Content-Type-Options','nosniff');
+    if(path==='/api/studio-access'&&req.method==='GET'){
+      res.writeHead(auth?200:503,{'Content-Type':'application/json','Cache-Control':'private, no-store'});
+      return res.end(JSON.stringify(auth?{provider:'local'}:{error:'Panel sin configurar.'}));
+    }
+    if(path==='/admin.html')res.setHeader('Cache-Control','private, no-store');
     if(path==='/admin.html'&&!admin){
       if(auth)res.setHeader('WWW-Authenticate','Basic realm="Maree", charset="UTF-8"');
       res.writeHead(auth?401:503);return res.end('Acceso reservado al estudio.');

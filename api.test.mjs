@@ -25,7 +25,13 @@ test('Mareé Studio',async t=>{
   await once(p.stdout,'data');
   await t.test('Sitio, imágenes y panel',async()=>{
     for(const file of ['','assets/concha.svg',defaults.cover,defaults.heroImage,...defaults.projects.flatMap(p=>p.images).filter(src=>src.startsWith('assets/'))])assert.equal((await fetch(base+file)).status,200);
-    assert.equal((await fetch(base+'admin.html')).status,401);
+    const access=await request('studio-access');
+    assert.deepEqual(await access.json(),{provider:'local'});
+    assert.match(access.headers.get('cache-control'),/no-store/);
+    const denied=await fetch(base+'admin.html');
+    assert.equal(denied.status,401);
+    assert.match(denied.headers.get('www-authenticate'),/^Basic /);
+    assert.match(denied.headers.get('cache-control'),/no-store/);
     assert.equal((await fetch(base+'admin.html',{headers:auth})).status,200);
     assert.equal((await request('admin')).status,403);
     assert.equal((await request('save',{content:defaults,version:0})).status,403);
