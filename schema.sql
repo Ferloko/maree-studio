@@ -17,3 +17,18 @@ CREATE TABLE `revisions` (
 	`content` text NOT NULL,
 	`created` text NOT NULL
 );
+CREATE TABLE `profiles` (
+	`id` text PRIMARY KEY NOT NULL,
+	`name` text NOT NULL,
+	`phone` text NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE `ticket_events` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`ticket` text NOT NULL,
+	`created` text NOT NULL,
+	`body` text NOT NULL
+);
+
+CREATE TABLE accounts(id TEXT PRIMARY KEY, login TEXT UNIQUE NOT NULL, secret TEXT NOT NULL);
+CREATE TABLE sessions(token TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL);

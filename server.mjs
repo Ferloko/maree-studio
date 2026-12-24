@@ -2,18 +2,17 @@ import {createServer} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {timingSafeEqual} from 'node:crypto';
+import {accounts} from './accounts.mjs';
 import {handle} from './api.mjs';
 
 const root=fileURLToPath(new URL('.',import.meta.url));
 const port=Number(process.env.PORT||3000);
 const dir=process.env.MAREE_DATA||root+'data';
 const password=process.env.MAREE_ADMIN_PASSWORD;
-const auth=password?.length>=16?Buffer.from('Basic '+Buffer.from('astrid:'+password).toString('base64')):null;
-if(!auth)console.warn('Panel bloqueado. Definí MAREE_ADMIN_PASSWORD con al menos 16 caracteres.');
 mkdirSync(dir,{recursive:true,mode:0o700});
 const sqlite=new DatabaseSync(dir+'/maree.sqlite');
 sqlite.exec(readFileSync(root+'schema.sql','utf8').replaceAll('CREATE TABLE ','CREATE TABLE IF NOT EXISTS '));
+const auth=await accounts(sqlite,password);
 const db={prepare(sql){
   const statement=sqlite.prepare(sql);
   let args=[];
@@ -35,17 +34,12 @@ createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://'+req.headers.host);
     const path=url.pathname==='/'?'/index.html':url.pathname;
-    const supplied=Buffer.from(req.headers.authorization||'');
-    const admin=Boolean(auth&&auth.length===supplied.length&&timingSafeEqual(auth,supplied));
+    const identity=auth.session(req);
+    const {admin,user}=identity;
     res.setHeader('X-Content-Type-Options','nosniff');
-    if(path==='/api/studio-access'&&req.method==='GET'){
-      res.writeHead(auth?200:503,{'Content-Type':'application/json','Cache-Control':'private, no-store'});
-      return res.end(JSON.stringify(auth?{provider:'local'}:{error:'Panel sin configurar.'}));
-    }
     if(path==='/admin.html')res.setHeader('Cache-Control','private, no-store');
     if(path==='/admin.html'&&!admin){
-      if(auth)res.setHeader('WWW-Authenticate','Basic realm="Maree", charset="UTF-8"');
-      res.writeHead(auth?401:503);return res.end('Acceso reservado al estudio.');
+      res.writeHead(401);return res.end('Acceso reservado al estudio.');
     }
     if(path.startsWith('/api/')){
       const parts=[];let size=0;
@@ -55,7 +49,9 @@ createServer(async(req,res)=>{
         parts.push(chunk);
       }
       const request=new Request(url,{method:req.method,headers:req.headers,body:size?Buffer.concat(parts):undefined});
-      const reply=await handle(request,{db,bucket,admin});
+      const reply=['/api/login','/api/password','/api/logout','/api/register'].includes(path)
+        ?await auth.respond(request,identity,req.socket.remoteAddress)
+        :await handle(request,{db,bucket,admin,user,provider:'local'});
       res.writeHead(reply.status,Object.fromEntries(reply.headers));
       return res.end(Buffer.from(await reply.arrayBuffer()));
     }

@@ -1,7 +1,7 @@
 import {withAlbum,albumPhotos,copyFields,defaults,esc,api,formatDate,stages} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const panel=$('#panel'),save=$('#save'),picker=$('dialog');
-const tabs=['Resumen','Consultas','Proyectos','Diario','Portada y contacto','Historial','Paletas','Consejos','Servicios','Textos','Secciones','Identidad','Álbum'];
+const tabs=['Resumen','Tickets','Proyectos','Diario','Portada y contacto','Historial','Paletas','Consejos','Servicios','Textos','Secciones','Identidad','Álbum'];
 const channel='BroadcastChannel' in window?new BroadcastChannel('maree-v2'):null;
 let content,version,media,historyList,messages,dirty=false,tab=0,choose,drag,filter='',timer,mutation=0;
 function notify(text,error=false){
@@ -34,7 +34,7 @@ async function init(){
       if(event.data==='inquiry'){
         messages=await api('inquiries');
         if(tab===0)show(0);
-        notify('Llegó una nueva consulta. Abrí Consultas para verla.');
+        notify('Llegó una nueva consulta. Abrí Tickets para verla.');
       }
     };
   }catch(e){notify(e.message,true)}
@@ -155,17 +155,42 @@ function editor(posts){
     gallery(card,p);
   });
 }
+let selectedTicket,searchTerm='';
 function inbox(){
-  const tools=element('div','tools');
+  const tools=element('div','tools ticket-tools');
+  const search=element('input','',tools);
+  search.type='search';search.placeholder='Buscar por nombre, correo, servicio o número';
+  search.setAttribute('aria-label','Buscar tickets');search.value=searchTerm;
   const sel=element('select','',tools);sel.setAttribute('aria-label','Filtrar por estado');
-  sel.add(new Option('Todas las consultas',''));stages.forEach(s=>sel.add(new Option(s,s)));sel.value=filter;
-  sel.onchange=()=>{filter=sel.value;show(1)};
+  sel.add(new Option('Todos los estados',''));stages.forEach(s=>sel.add(new Option(s,s)));sel.value=filter;
   tools.append(action('Actualizar',async()=>{messages=await api('inquiries');show(1)}));
-  const list=messages.filter(m=>!filter||filter===m.status);
-  if(!list.length)element('p').textContent='Todavía no hay consultas en esta vista.';
-  list.forEach(m=>{
-    const info=m.info,card=element('article');
-    element('small','',card).textContent=formatDate(m.created)+' · '+m.status;
+  const board=element('div','tickets'),rows=element('div','ticket-list',board),detail=element('article','ticket-detail',board);
+  function draw(){
+    rows.replaceChildren();detail.replaceChildren();
+    const list=messages.filter(m=>(!filter||filter===m.status)&&
+      [m.info.name,m.info.service,m.info.email,m.info.phone,'#'+m.id].join(' ').toLowerCase().includes(searchTerm.trim().toLowerCase()));
+    element('small','',rows).textContent=list.length+' de '+messages.length+' tickets';
+    if(!list.length){detail.textContent='No hay tickets en esta vista.';return}
+    const current=list.find(m=>m.id===selectedTicket)||list[0];
+    selectedTicket=current.id;
+    for(const m of list){
+      const btn=action('',()=>{selectedTicket=m.id;draw()});
+      btn.setAttribute('aria-pressed',String(m===current));
+      element('small','',btn).textContent='#'+m.id.slice(0,8).toUpperCase()+' · '+formatDate(m.created);
+      element('strong','',btn).textContent=m.info.name;
+      element('span','',btn).textContent=m.info.service||m.info.type;
+      element('em','',btn).textContent=m.status;
+      rows.append(btn);
+    }
+    ticket(current,detail);
+  }
+  search.oninput=()=>{searchTerm=search.value;draw()};
+  sel.onchange=()=>{filter=sel.value;draw()};
+  draw();
+}
+function ticket(m,card){
+    const info=m.info;
+    element('small','',card).textContent='#'+m.id.slice(0,8).toUpperCase()+' · '+formatDate(m.created)+' · '+m.status;
     element('h3','',card).textContent=info.name;
     element('p','',card).textContent=[info.service,info.phone,info.email,info.type,info.location,info.style,info.budget?'$ '+info.budget+' IC':''].filter(Boolean).join(' · ')+'\n\n'+info.message;
     const photos=element('div','media',card);
@@ -173,19 +198,29 @@ function inbox(){
       const a=element('a','',photos);a.href='api/media/'+id;a.target='_blank';a.rel='noopener';
       const img=element('img','',a);img.src=a.href;img.alt='Ver referencia';
     }
-    const state=element('select','',card);state.setAttribute('aria-label','Estado');
+    for(const event of m.events){
+      element('small','',card).textContent='Historial · '+formatDate(event.created);
+      element('p','event',card).textContent=event.body;
+    }
+    const statusLabel=element('label','',card);statusLabel.textContent='Estado del ticket';
+    const state=element('select','',statusLabel);state.setAttribute('aria-label','Estado');
     stages.forEach(s=>state.add(new Option(s,s)));state.value=m.status;
     const label=element('label','',card);label.textContent='Presupuesto y notas privadas';
     const quote=element('textarea','',label);quote.value=m.quote;quote.maxLength=2000;
+    const publicLabel=element('label','',card);publicLabel.textContent='Respuesta visible en Mis tickets';
+    const reply=element('textarea','',publicLabel);reply.maxLength=2000;reply.placeholder='Escribí una respuesta o dejá este campo vacío';
     const actions=element('div','tools',card);
-    actions.append(action('Guardar consulta',async()=>{
-      const next={id:m.id,status:state.value,quote:quote.value};
-      await api('inquiries',next,'PATCH');Object.assign(m,next);notify('Consulta actualizada.');show(1);
-    }));
+    const update=action('Guardar ticket',async()=>{
+      update.disabled=true;
+      try{
+      const next={id:m.id,status:state.value,quote:quote.value,reply:reply.value};
+      await api('inquiries',next,'PATCH');messages=await api('inquiries');show(1);notify('Ticket actualizado.');
+      }finally{update.disabled=false}
+    });
+    actions.append(update);
     if(info.email){
       const a=element('a','text',actions);a.href='mailto:'+info.email;a.textContent='Responder por correo';
     }
-  });
 }
 function history(){
   const tools=element('div','tools');
@@ -279,15 +314,15 @@ function show(index){
   }
   if(tab===0){
     const stats=element('div','stats');
-    for(const [name,n,to] of [['Pendientes',messages.filter(m=>m.status===stages[0]).length,1],['Consultas',messages.length,1],['Proyectos',content.projects.length,2],['Entradas',content.posts.length,3]]){
+    for(const [name,n,to] of [['Pendientes',messages.filter(m=>m.status===stages[0]).length,1],['Tickets',messages.length,1],['Proyectos',content.projects.length,2],['Entradas',content.posts.length,3]]){
       const b=action(name,()=>{filter=name==='Pendientes'?stages[0]:'';show(to)});
       b.innerHTML='<b>'+n+'</b>'+esc(name);stats.append(b);
     }
     const shortcuts=element('div','tools');
     for(const [name,to] of [['Organizar fotos',12],['Editar textos',9],['Añadir secciones',10]])shortcuts.append(action(name,()=>show(to)));
-    element('h2').textContent='Últimas consultas';
+    element('h2').textContent='Últimos tickets';
     if(!messages.length)element('p').textContent='Cuando recibas una solicitud aparecerá acá.';
-    messages.slice(0,5).forEach(m=>element('article').textContent=m.info.name+' · '+(m.info.service||m.info.type)+' · '+m.status);
+    messages.slice(0,5).forEach(m=>element('article').append(action('#'+m.id.slice(0,8).toUpperCase()+' · '+m.info.name+' · '+(m.info.service||m.info.type)+' · '+m.status,()=>{selectedTicket=m.id;filter=searchTerm='';show(1)})));
   }else if(tab===1)inbox();
   else if(tab===2||tab===3)editor(tab===3);
   else if(tab===4){

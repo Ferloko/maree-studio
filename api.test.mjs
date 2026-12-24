@@ -11,26 +11,44 @@ const dir=mkdtempSync(tmpdir()+'/maree-test-');
 const password=randomUUID();
 const port=32000+Math.floor(Math.random()*8000);
 const base='http://127.0.0.1:'+port+'/';
-const auth={authorization:'Basic '+Buffer.from('astrid:'+password).toString('base64')};
+const auth={},client={};
+const cookie=r=>r.headers.get('set-cookie').split(';')[0];
 function start(){
   const p=spawn(process.execPath,['server.mjs'],{env:{...process.env,MAREE_DATA:dir,MAREE_ADMIN_PASSWORD:password,PORT:String(port)}});
   return p;
 }
 function request(path,body,admin=false,method=body?'POST':'GET'){
-  return fetch(base+'api/'+path,{headers:{...(admin?auth:{}),'content-type':'application/json'},body:JSON.stringify(body),method});
+  return fetch(base+'api/'+path,{headers:{...(admin===true?auth:admin||{}),'content-type':'application/json'},body:JSON.stringify(body),method});
 }
 test('Mareé Studio',async t=>{
   let p=start();
   t.after(()=>{p.kill();rmSync(dir,{recursive:true,force:true})});
   await once(p.stdout,'data');
+  await t.test('Cuentas y permisos',async()=>{
+    const credentials={login:'4strid',password};
+    assert.equal((await request('login',{...credentials,password:randomUUID()})).status,401);
+    auth.cookie=cookie(await request('login',credentials));
+    const next=randomUUID();
+    const changed=await request('password',{...credentials,next},true);
+    assert.equal((await request('admin',undefined,true)).status,403);
+    auth.cookie=cookie(changed);
+    assert.equal((await request('login',credentials)).status,401);
+    const signup={name:'Carla',phone:'2222',login:'carla@example.org',password};
+    assert.equal((await request('register',{...signup,login:'4strid'})).status,400);
+    client.cookie=cookie(await request('register',signup));
+    assert.equal((await request('admin',undefined,client)).status,403);
+    assert.equal((await request('inquiries',{})).status,401);
+    assert.equal((await request('reference',{})).status,401);
+    assert.equal((await request('mine')).status,401);
+  });
   await t.test('Sitio, imágenes y panel',async()=>{
     for(const file of ['','assets/concha.svg',defaults.cover,defaults.heroImage,...defaults.projects.flatMap(p=>p.images).filter(src=>src.startsWith('assets/'))])assert.equal((await fetch(base+file)).status,200);
-    const access=await request('studio-access');
-    assert.deepEqual(await access.json(),{provider:'local'});
+    const access=await request('account');
+    assert.equal((await access.json()).signed,false);
     assert.match(access.headers.get('cache-control'),/no-store/);
     const denied=await fetch(base+'admin.html');
     assert.equal(denied.status,401);
-    assert.match(denied.headers.get('www-authenticate'),/^Basic /);
+
     assert.match(denied.headers.get('cache-control'),/no-store/);
     assert.equal((await fetch(base+'admin.html',{headers:auth})).status,200);
     assert.equal((await request('admin')).status,403);
@@ -69,7 +87,7 @@ test('Mareé Studio',async t=>{
   await t.test('Fotos de clientes privadas y fotos del catálogo disponibles',async()=>{
     const body=readFileSync(root+'assets/cocina.webp');
     for(const path of ['reference','upload']){
-      const r=await fetch(base+'api/'+path,{method:'POST',body,headers:path==='upload'?auth:{}});
+      const r=await fetch(base+'api/'+path,{method:'POST',body,headers:path==='upload'?auth:client});
       assert.equal(r.status,201);
       const {id}=await r.json();
       assert.equal((await request('media/'+id)).status,path==='upload'?200:404);
@@ -79,12 +97,21 @@ test('Mareé Studio',async t=>{
   });
   await t.test('Consulta del visitante, bandeja y presupuesto persistente',async()=>{
     const b={service:'Diseño integral',name:'Prueba',email:'',phone:'0000',style:'',budget:'400',location:'',type:'Casa',message:'Consulta',photos:[]};
-    assert.equal((await request('inquiries',{...b,name:''})).status,400);
-    assert.equal((await request('inquiries',b)).status,201);
+    assert.equal((await request('inquiries',{...b,message:''},client)).status,400);
+    assert.equal((await request('inquiries',b,client)).status,201);
     assert.equal((await request('inquiries')).status,403);
     const [m]=await (await request('inquiries',undefined,true)).json();
-    assert.deepEqual(m.info,b);
-    assert.equal((await request('inquiries',{id:m.id,status:'En revisión',quote:'500'},true,'PATCH')).status,200);
+    assert.equal(m.info.name,'Carla');
+    assert.equal(m.info.email,'carla@example.org');
+    assert.equal(m.info.phone,'2222');
+    assert.equal((await request('inquiries',{id:m.id,status:'En revisión',quote:'500',reply:'Recibido'},true,'PATCH')).status,200);
+    const [mine]=await (await request('mine',undefined,client)).json();
+    assert.equal(mine.quote,undefined);
+    assert.match(mine.events[0].body,/Recibido/);
+    const other={cookie:cookie(await request('register',{name:'Otra',phone:'3333',login:'otra@example.org',password}))};
+    assert.deepEqual(await (await request('mine',undefined,other)).json(),[]);
+    await request('logout',{},other);
+    assert.equal((await request('mine',undefined,other)).status,401);
     p.kill();await once(p,'exit');p=start();await once(p.stdout,'data');
     const [after]=await (await request('inquiries',undefined,true)).json();
     assert.equal(after.quote,'500');assert.equal(after.status,'En revisión');

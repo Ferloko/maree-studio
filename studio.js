@@ -208,13 +208,10 @@ function renderRooms(projects){
 }
 
 const formMarkup=`<form id="inquiry" method="post"><label class="wide">Servicio que te interesa<select name="service"><option value="">Necesito orientación</option></select></label>
-<label>Nombre y apellido<input name="name" maxlength="90" autocomplete="off" required></label>
-<label>Teléfono IC<input name="phone" type="tel" maxlength="40" autocomplete="off" required></label>
 <label>Propiedad<select name="type"><option>Casa</option><option>Departamento</option><option>Local comercial</option><option>Oficina</option><option>Otra</option></select></label>
 <label>Ubicación<input name="location" placeholder="Barrio o ciudad" maxlength="100"></label>
 <details class="wide extras"><summary>Más detalles y fotos (opcional)</summary><div class="extra-fields"><label>Estilo que te gusta<input name="style" maxlength="100" placeholder="Costero, minimalista…"></label>
 <label>Presupuesto en $ IC<input name="budget" type="number" min="0" max="999999999" placeholder="Opcional"></label>
-<label class="wide">Correo de contacto (opcional)<input name="email" type="email" maxlength="160" autocomplete="off"></label>
 
 <label class="wide">Fotos de referencia (hasta 3, 4 MB cada una)<input name="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
 </div></details><label class="wide">Contame sobre tu proyecto<textarea name="message" rows="3" maxlength="3000" required></textarea></label><button class="btn wide" type="submit">Enviar consulta</button><output role="status" class="wide"></output>
@@ -256,10 +253,13 @@ document.addEventListener('click',e=>{
     form.querySelector('output').textContent='';
     preset(params);
   }
+  beginRequest();
+});
+function showRequest(){
   slot.append(form);
   consult.showModal();
   consult.scrollTop=0;
-});
+}
 function sections(data){
   const {palettes,tips,services,paletteImage}={...defaults,...data};
   const selected=serviceField.value;
@@ -495,10 +495,10 @@ form.onsubmit=async e=>{
   try{
     const refs=[];
     for(const photo of photos)refs.push((await api('reference',photo)).id);
-    await api('inquiries',{...Object.fromEntries(body),photos:refs});
-    form.reset();$('.extras').open=false;output.textContent='Gracias. Tu consulta llegó a la bandeja de Mareé Studio.';
+    const ticket=await api('inquiries',{...Object.fromEntries(body),photos:refs});
+    form.reset();$('.extras').open=false;output.textContent='Ticket #'+ticket.id.slice(0,8).toUpperCase()+' creado. Seguí su estado en Mi cuenta.';
     if('BroadcastChannel' in window)new BroadcastChannel('maree-v2').postMessage('inquiry');
-  }catch(error){output.textContent='No se pudo confirmar el envío. '+error.message}
+  }catch(error){output.textContent='No se pudo confirmar el envío. '+error.message;if(error.message.includes('Iniciá sesión'))openAccount(true)}
   finally{button.disabled=false}
 };
 
@@ -525,56 +525,116 @@ function personalize(data){
   }
 }
 
-// The gesture only reveals the sign-in link. The server authorizes the panel and API.
-function installStudioAccess(){
-  const foot=$('#foot');
-  const gate=document.createElement('dialog');
-  gate.id='studio-access';
-  gate.setAttribute('aria-labelledby','access-heading');
-  gate.innerHTML=`<button class="close" aria-label="Cerrar acceso" type="button">×</button>
-    <div class="access-content">
-      <img width="48" height="48" src="assets/concha.svg" alt="">
-      <div class="label">Mareé Studio</div>
-      <h2 id="access-heading">Acceso privado</h2>
-      <p role="status"></p>
-      <a class="btn" target="_top" hidden></a>
-    </div>`;
-  document.body.append(gate);
-  const link=gate.querySelector('a'),status=gate.querySelector('p');
-  gate.querySelector('button').onclick=()=>gate.close();
-  gate.addEventListener('click',e=>{if(e.target===gate)gate.close()});
-  async function open(){
-    if(document.querySelector('dialog[open]'))return;
-    link.hidden=true;
-    link.removeAttribute('href');
-    status.textContent='Comprobando el acceso…';
-    gate.showModal();
-    try{
-      const {provider,owner}=await api('studio-access');
-      if(provider==='chatgpt'){
-        link.href=owner?'/admin.html':'/signin-with-chatgpt?return_to=%2Fadmin.html';
-        link.textContent=owner?'Entrar al panel':'Continuar con ChatGPT';
-        status.textContent=owner?'Sesión verificada. Podés administrar el estudio.':'Ingresá con la cuenta propietaria del estudio.';
-      }else if(provider==='local'){
-        link.href='admin.html';
-        link.textContent='Iniciar sesión';
-        status.textContent='El navegador te pedirá el usuario y la contraseña del estudio si no tenés una sesión activa.';
-      }else throw Error();
-      link.hidden=false;
-    }catch{
-      status.textContent='No se pudo conectar con el servidor del estudio. Cerrá esta ventana y volvé a intentar.';
-    }
+const account=document.createElement('button');
+account.id='account';
+account.innerHTML='<svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg><span>Iniciar sesión</span>';
+account.setAttribute('aria-label','Iniciar sesión');
+mast.append(account);
+const gate=document.createElement('dialog');
+gate.id='studio-access';
+gate.setAttribute('aria-labelledby','access-heading');
+gate.innerHTML='<button class="close" aria-label="Cerrar">×</button><div class="access-content"><img src="assets/concha.svg" alt=""><h2 id="access-heading"></h2><div id="accountBody"></div><output role="status"></output></div>';
+document.body.append(gate);
+const area=$('#accountBody'),feedback=gate.querySelector('output');
+gate.querySelector('.close').onclick=()=>gate.close();
+let pending=false,identity;
+const invite=document.createElement('button');
+invite.className='btn';
+invite.textContent='Ingresar para solicitar asesoría';
+invite.onclick=()=>beginRequest();
+if(direct){form.hidden=true;direct.append(invite)}
+async function identify(){
+  identity=await api('account');
+  const label=identity.admin?'4strid':identity.signed?'Mi cuenta':'Iniciar sesión';
+  account.querySelector('span').textContent=label;
+  account.title=label;
+  account.setAttribute('aria-label',label);
+  if(direct){
+    invite.hidden=!!identity.profile;
+    form.hidden=!identity.profile;
   }
-  let taps=0,start=0;
-  foot.addEventListener('click',()=>{
-    const now=performance.now();
-    if(!taps||now-start>1800){start=now;taps=0}
-    if(++taps===3){taps=0;open()}
-  });
-  document.addEventListener('keydown',e=>{
-    if(e.repeat||e.ctrlKey||e.metaKey||!e.altKey||!e.shiftKey||e.code!=='KeyM')return;
-    if(e.target.closest('input,textarea,select,[contenteditable]'))return;
-    e.preventDefault();open();
-  });
 }
-installStudioAccess();
+async function beginRequest(){
+  pending=true;
+  try{
+    await identify();
+    if(!identity.profile)return openAccount(true);
+    pending=false;
+    if(consult.open)return;
+    if(!direct||!direct.contains(form))showRequest();
+    else form.scrollIntoView({block:'center'});
+  }catch{openAccount(true)}
+}
+account.onclick=()=>openAccount(false);
+async function openAccount(requesting){
+  pending=requesting;
+  gate.showModal();
+  $('#access-heading').textContent='Mi cuenta';
+  area.replaceChildren();feedback.textContent='Cargando…';
+  try{
+    await identify();
+    display(identity.signed?(identity.profile||identity.admin&&!pending?'home':'profile'):'login');
+  }catch{feedback.textContent='No se pudo abrir tu cuenta. Volvé a intentar.'}
+}
+function display(mode){
+  feedback.textContent='';
+  const local=identity.provider==='local',profile=identity.profile||{};
+  const title={login:'Iniciar sesión',register:'Crear cuenta',profile:'Tus datos',password:'Cambiar contraseña',home:identity.admin?'4strid':'Mi cuenta'};
+  $('#access-heading').textContent=title[mode];
+  const back='<button data-view="home">Volver a mi cuenta</button>';
+  const exit=local?'<button data-view="logout">Cerrar sesión</button>':'<a target="_top" href="/signout-with-chatgpt?return_to=%2F">Cerrar sesión</a>';
+  const fields='<label>Nombre y apellido<input name="name" autocomplete="name" maxlength="90" required value="'+esc(profile.name)+'"></label><label>Teléfono IC<input name="phone" type="tel" maxlength="40" required value="'+esc(profile.phone)+'"></label>';
+  if(mode==='home'){
+    area.innerHTML=(identity.admin?'<a class="btn" href="admin.html">Abrir panel del estudio</a>':'')+
+      '<p>'+esc(profile.name)+'<br>'+esc(identity.email)+'</p><button data-view="profile">'+(profile.name?'Editar perfil':'Crear perfil')+'</button>'+
+      (local?'<button data-view="password">Cambiar contraseña</button>':'')+exit+
+      '<h3>Mis tickets</h3><div id="mine"></div><button data-view="request" class="btn">Nueva asesoría</button>';
+    const list=$('#mine');
+    if(profile.name)api('mine').then(rows=>{
+      list.innerHTML=rows.map(t=>'<details><summary>#'+t.id.slice(0,8).toUpperCase()+' · '+esc(t.status)+'<br>'+esc(t.service||t.type)+' · '+formatDate(t.created)+'</summary><p>'+esc(t.message)+'</p>'+t.events.map(e=>'<small>Mareé · '+formatDate(e.created)+'</small><p>'+esc(e.body)+'</p>').join('')+'</details>').join('')||'Aún no tenés tickets.';
+    }).catch(()=>list.textContent='No se pudieron cargar los tickets.');
+    return;
+  }
+  const prompt=pending?'<p>Ingresá o creá tu cuenta para solicitar una asesoría y seguir tu ticket.</p>':'';
+  if(!local&&mode==='login'){
+    const url=new URL(location.href);
+    if(pending)url.searchParams.set('asesoria','1');else url.searchParams.set('cuenta','1');
+    area.innerHTML=prompt+'<a class="btn" target="_top" href="/signin-with-chatgpt?return_to='+encodeURIComponent(url.pathname+url.search)+'">Continuar con ChatGPT</a><p>Si es tu primera visita, podrás crear tu perfil al entrar.</p>';
+    return;
+  }
+  const register=mode==='register',change=mode==='password',edit=mode==='profile';
+  area.innerHTML=(edit?'<p>Estos datos identificarán tus solicitudes.</p>':prompt)+'<form method="post">'+
+    (register||edit?fields:'')+
+    (edit||change?'':'<label>'+(register?'Correo electrónico':'Correo o usuario')+'<input name="login" type="'+(register?'email':'text')+'" autocomplete="username" maxlength="160" required></label>')+
+    (edit?'':'<label>'+(change?'Contraseña actual':'Contraseña')+'<input name="password" type="password" autocomplete="'+(register?'new':'current')+'-password" minlength="12" maxlength="256" placeholder="Mínimo 12 caracteres" required></label>')+
+    (change?'<label>Nueva contraseña<input type="password" name="next" minlength="16" maxlength="256" autocomplete="new-password" placeholder="Mínimo 16 caracteres" required></label>':'')+
+    '<button class="btn">'+(edit?'Guardar y continuar':title[mode])+'</button></form>'+
+    (change||edit?back:register?'<button data-view="login">Ya tengo cuenta</button>':'<button data-view="register">Crear cuenta</button>');
+  area.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();
+    const data=Object.fromEntries(new FormData(e.target));
+    if(change)data.login=identity.admin?'4strid':identity.email;
+    const submit=e.target.querySelector('button');
+    submit.disabled=true;
+    try{
+      await api(mode,data);
+      await identify();
+      if(pending&&identity.profile){gate.close();await beginRequest()}
+      else{display('home');if(change)feedback.textContent='Contraseña actualizada.'}
+    }catch(err){feedback.textContent=err.message}
+    finally{submit.disabled=false}
+  };
+}
+area.onclick=async e=>{
+  const mode=e.target.dataset.view;
+  if(!mode)return;
+  if(mode==='logout'){
+    try{await api('logout',{});location.replace('index.html')}catch(err){feedback.textContent=err.message}
+  }else if(mode==='request'){gate.close();beginRequest()}
+  else display(mode);
+};
+const resume=new URL(location.href);
+if(resume.searchParams.has('asesoria')){
+  resume.searchParams.delete('asesoria');history.replaceState(null,'',resume);beginRequest();
+}else if(resume.searchParams.has('cuenta')){resume.searchParams.delete('cuenta');history.replaceState(null,'',resume);openAccount(false)}else if(direct)beginRequest();
+else identify().catch(()=>{});

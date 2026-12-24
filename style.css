@@ -485,3 +485,20 @@ footer span{width:100%}
 #access-heading{font:500 clamp(34px,5vw,48px)/1.12 var(--serif);letter-spacing:-.035em;text-transform:none;margin:0 0 14px}
 .access-content p{margin:0 auto 24px;font-size:15px;max-width:32ch}
 .site .access-content .btn{margin:auto;width:100%;padding:12px;letter-spacing:.1em;background:#414e43;color:white}
+#account{position:absolute;right:1.4vw;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;height:44px;font:500 13px/1.2 Arial;color:inherit}
+.site .mast #account:before{display:none}
+@media(min-width:701px){.site .mast{grid-template-columns:1fr 1fr 1.45fr 1fr 1fr;padding-inline:clamp(52px,10vw,150px)}}
+@media(max-width:1250px){#account span{display:none}.site .mast{padding-inline:52px}}
+@media(max-width:700px){.site .mast{padding:0}#account{left:3vw;right:auto}}
+#studio-access{color:#333b32;overflow:auto}
+#accountBody{display:grid;gap:16px;overflow-wrap:anywhere}
+#accountBody form{display:grid;grid-template-columns:100%;gap:16px;text-align:left}
+#accountBody label{color:#535746}
+#accountBody input{color:#202b22;border-bottom:1px solid #bcbcae}
+#accountBody p{margin:0 auto;white-space:pre-wrap;line-height:1.5}
+#accountBody [data-view]:not(.btn),#accountBody a:not(.btn){font-size:14px;text-decoration:underline;text-underline-offset:4px}
+#accountBody h3{font:32px var(--serif);margin:12px 0 0}
+#mine details{padding:15px 0;border-top:1px solid #ccc;text-align:left;line-height:1.6}
+#mine details p{margin:12px 0}
+#studio-access output{display:block;color:#923c28;margin-top:12px}
+.site [hidden]{display:none!important}

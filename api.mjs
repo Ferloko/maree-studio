@@ -82,7 +82,7 @@ function mime(bytes){
   if(tag(0)==='RIFF'&&tag(8)==='WEBP')return 'image/webp';
   check(false,'Elegí una foto JPG, PNG o WebP.');
 }
-export async function handle(request,{db,bucket,admin}){
+export async function handle(request,{db,bucket,admin,user,provider}){
   try{
     const url=new URL(request.url),method=request.method;
     const route=url.pathname.replace(/^\/api\//,'');
@@ -100,6 +100,30 @@ export async function handle(request,{db,bucket,admin}){
       const raw=await request.text();
       check(new TextEncoder().encode(raw).length<750000,'El contenido es demasiado grande.');
       const data=JSON.parse(raw);check(data&&typeof data==='object');return data;
+    }
+    if(route==='account'&&method==='GET'){
+      const profile=user?await query('SELECT name,phone FROM profiles WHERE id=?',user.id).first():null;
+      return json({provider,admin,signed:!!user,email:user?.email||'',profile:profile||null});
+    }
+    if(route==='profile'&&method==='POST'){
+      check(user,'Iniciá sesión.',401);
+      const b=await body();
+      await query('INSERT INTO profiles VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, phone=excluded.phone',user.id,str(b.name,90,true),str(b.phone,40,true)).run();
+      return json({ok:true});
+    }
+    let profile;
+    if(['mine','reference','inquiries'].includes(route)&&!(route==='inquiries'&&method!=='POST')){
+      check(user,'Iniciá sesión para continuar.',401);
+      profile=await query('SELECT name,phone FROM profiles WHERE id=?',user.id).first();
+      check(profile,'Completá tu perfil.',401);
+    }
+    if(route==='mine'&&method==='GET'){
+      const rows=await all("SELECT id,created,status,info FROM inquiries WHERE json_extract(info,'$.accountId')=? ORDER BY created DESC",user.id);
+      const events=await all("SELECT e.* FROM ticket_events e JOIN inquiries i ON i.id=e.ticket WHERE json_extract(i.info,'$.accountId')=? ORDER BY e.id",user.id);
+      return json(rows.map(r=>{
+        const {service,type,message}=JSON.parse(r.info);
+        return {id:r.id,created:r.created,status:r.status,service,type,message,events:events.filter(e=>e.ticket===r.id)};
+      }));
     }
     if(route==='site'&&method==='GET'){
       const row=await latest();
@@ -121,21 +145,21 @@ export async function handle(request,{db,bucket,admin}){
       check(bytes.byteLength<=4194304,'La foto supera los 4 MB.');
       const type=mime(bytes),id=crypto.randomUUID();
       await bucket.put(id,bytes,{httpMetadata:{contentType:type}});
-      await query('INSERT INTO media (id,kind,created) VALUES (?,?,?)',id,route==='upload'?'studio':'reference',now).run();
+      await query('INSERT INTO media (id,kind,created) VALUES (?,?,?)',id,route==='upload'?'studio':'reference:'+user.id,now).run();
       return json({id},201);
     }
     if(route==='inquiries'&&method==='POST'){
       const b=await body();
       check(Array.isArray(b.photos)&&b.photos.length<=3);
-      for(const id of b.photos)check(idPattern.test(id)&&await query("SELECT id FROM media WHERE kind='reference' AND id=?",id).first(),'Foto no disponible.');
-      const info={name:str(b.name,90,true),phone:str(b.phone,40,true),email:email(b.email),
+      for(const id of b.photos)check(idPattern.test(id)&&await query("SELECT id FROM media WHERE kind=? AND id=?",'reference:'+user.id,id).first(),'Foto no disponible.');
+      const info={accountId:user.id,name:profile.name,phone:profile.phone,email:user.email,
         location:str(b.location,100),type:str(b.type,60),style:str(b.style,100),budget:str(b.budget,12),
         message:str(b.message,3000,true),photos:b.photos};
       check(!info.budget||/^\d{1,9}$/.test(info.budget),'Revisá el presupuesto.');
       if(b.service)info.service=str(b.service,70,true);
       const id=crypto.randomUUID();
       await query('INSERT INTO inquiries (id,info,status,quote,created) VALUES (?,?,?,?,?)',id,JSON.stringify(info),stages[0],'',now).run();
-      return json({ok:true},201);
+      return json({ok:true,id},201);
     }
     check(admin,'Ingresá con la cuenta del estudio.',403);
     if(route==='admin'&&method==='GET'){
@@ -145,11 +169,19 @@ export async function handle(request,{db,bucket,admin}){
         media:await all("SELECT id FROM media WHERE kind='studio' ORDER BY created DESC LIMIT 300")});
     }
     if(route==='inquiries'&&method==='GET'){
-      return json((await all('SELECT * FROM inquiries ORDER BY created DESC')).map(r=>({...r,info:JSON.parse(r.info)})));
+      const events=await all('SELECT * FROM ticket_events ORDER BY id');
+      return json((await all('SELECT * FROM inquiries ORDER BY created DESC')).map(r=>({...r,events:events.filter(e=>e.ticket===r.id),info:JSON.parse(r.info)})));
     }
     if(route==='inquiries'&&method==='PATCH'){
       const b=await body();check(stages.includes(b.status)&&idPattern.test(b.id));
+      const current=await query('SELECT status FROM inquiries WHERE id=?',b.id).first();
+      check(current,'Ticket inexistente.',404);
+      const reply=str(b.reply||'',2000);
       await query('UPDATE inquiries SET status=?,quote=? WHERE id=?',b.status,str(b.quote,2000),b.id).run();
+      if(reply||current.status!==b.status){
+        const message=[current.status!==b.status?'Estado · '+b.status:'',reply].filter(Boolean).join('\n');
+        await query('INSERT INTO ticket_events(ticket,created,body) VALUES (?,?,?)',b.id,now,message).run();
+      }
       return json({ok:true});
     }
     if(route==='save'&&method==='POST'){

@@ -77,3 +77,17 @@ main h1{font:500 clamp(42px,5vw,76px)/1 var(--serif);letter-spacing:-.04em;margi
  .stats button{min-width:120px;padding:16px}
  .tools select{max-width:100%}
 }
+.ticket-tools input{flex:1;min-width:min(100%,230px)}
+.tickets{display:grid;grid-template-columns:minmax(210px,32%) minmax(0,1fr);gap:22px;align-items:start}
+.ticket-list{display:grid;gap:8px;max-height:72vh;overflow:auto;position:sticky;top:100px}
+.ticket-list button{display:grid;gap:5px;background:white;padding:17px;border:1px solid #e6e5de;border-radius:12px;text-align:left;overflow-wrap:anywhere}
+.ticket-list button[aria-pressed=true]{background:#414e43;color:white}
+.ticket-list strong{font:25px/1.1 var(--serif)}
+.ticket-list em{font:12px Arial;border:1px solid #a3ac98;border-radius:20px;padding:4px 10px;justify-self:start;margin-top:5px}
+.ticket-detail{margin:0;min-width:0;overflow-wrap:anywhere;border-radius:12px}
+.ticket-detail p{white-space:pre-wrap}
+.ticket-detail .event{background:#edf0ea;padding:12px;border-radius:6px}
+.ticket-detail label{display:block;margin:16px 0}
+.ticket-detail select{display:block;width:100%}
+.ticket-detail .tools button{background:#414e43;color:white;padding:12px 20px}
+@media(max-width:720px){.tickets{display:block}.ticket-list{position:static;max-height:32vh;margin-bottom:16px}.ticket-list button{padding:12px}}
