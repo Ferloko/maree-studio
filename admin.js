@@ -44,6 +44,7 @@ async function init(){
   }catch(e){notify(e.message,true)}
 }
 save.onclick=async()=>{
+  if(!dirty){notify('El sitio ya está guardado. Los tickets se guardan por separado.');return}
   const at=mutation;
   save.disabled=true;
   try{
@@ -202,15 +203,19 @@ function sectionsMenu(){
     const column=element('div','section-links',more);
     element('small','',column).textContent=group;
     for(const i of items){
-      const btn=action(tabs[i],()=>{more.close();navigate(i)});
+      const btn=action(tabs[i],()=>{more.close();return navigate(i)});
       btn.insertAdjacentHTML('beforeend',icon('arrow'));column.append(btn);
     }
   }
   more.showModal();
 }
 async function navigate(i){
-  if(i<=1)messages=await api('inquiries');
   show(i);window.scrollTo(0,0);
+  if(i<=1){
+    const previous=messages;
+    const latest=await api('inquiries');
+    if(tab===i&&messages===previous&&!moving){messages=latest;redrawTickets()}
+  }
 }
 function newEntry(i){
   const list=i===2?content.projects:content.posts;
@@ -240,33 +245,96 @@ function quickActions(parent){
     ['plus','Nuevo proyecto',()=>newEntry(2)],['write','Escribir en el diario',()=>newEntry(3)],
     ['image','Organizar fotos',()=>navigate(12)],['clock','Ver historial',()=>navigate(5)]
   ])section.append(control(symbol,label,fn,true));
-  const palette=content.palettes[0];
-  if(palette){
-    const p=action('',()=>navigate(6));p.className='studio-palette';
-    element('small','',p).textContent='Paletas';
-    const strip=element('span','palette-strip',p);
+  paletteWidget(section);
+}
+let activePalette=0;
+const positions={2:0,3:0,8:0};
+function paletteWidget(section){
+  const list=content.palettes;
+  const widget=element('div','studio-palette',section);
+  function paint(){
+    widget.replaceChildren();
+    const head=element('div','widget-heading',widget);
+    const title=action('Paletas',()=>navigate(6));head.append(title);
+    if(!list.length){widget.append(action('Crear una paleta',()=>{show(6);panel.querySelector('.tools button').click()}));return}
+    activePalette=Math.max(0,Math.min(activePalette,list.length-1));
+    if(list.length>1)for(const step of [-1,1])head.append(control(step<0?'back':'next',step<0?'Paleta anterior':'Siguiente paleta',()=>{
+      activePalette=(activePalette+step+list.length)%list.length;paint();
+    }));
+    const palette=list[activePalette];
+    const strip=element('div','palette-strip',widget);
     for(const [i,color] of palette.colors.entries()){
-      const swatch=element('span','',strip);swatch.style.backgroundColor=color;swatch.title=palette.names[i];
+      const swatch=element('label','color-chip',strip);
+      const input=element('input','',swatch);input.type='color';input.value=color;
+      input.setAttribute('aria-label','Editar '+palette.names[i]);
+      swatch.style.backgroundColor=color;swatch.title=palette.names[i]+' · '+color;
+      input.oninput=()=>{
+        palette.colors[i]=input.value;swatch.style.backgroundColor=input.value;
+        swatch.title=palette.names[i]+' · '+input.value;changed();
+      };
     }
-    element('span','',p).textContent=palette.name;
-    p.insertAdjacentHTML('beforeend',icon('arrow'));section.append(p);
+    const edit=action(palette.name,()=>editItem(6,activePalette));
+    edit.className='item-link';edit.insertAdjacentHTML('beforeend',icon('write'));widget.append(edit);
   }
+  paint();
+}
+function editItem(i,index){
+  show(i);
+  const card=panel.querySelectorAll(':scope > article')[index+(i===6?1:0)];
+  if(!card)return;
+  card.scrollIntoView({block:'start'});
+  card.querySelector('input:not([type=checkbox])')?.focus({preventScroll:true});
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)card.animate([{background:'#e3eddf'},{background:'white'}],{duration:850});
 }
 function visualLinks(){
   const links=element('div','collections');
-  for(const [i,src,count] of [[2,'costa',content.projects.length],[3,'estudio',content.posts.length],[8,'cocina',content.services.length]]){
-    const b=action('',()=>navigate(i));links.append(b);
-    const frame=element('span','photo-crop',b);
-    const img=element('img','',frame);
-    const cover=i===2?content.projects[0]?.images[0]:i===3?content.posts[0]?.images[0]:content.serviceImage;
-    const fallback='assets/'+src+'.webp';
-    img.onerror=()=>{img.onerror=null;img.src=fallback};
-    img.src=cover||fallback;img.alt='';
-    element('span','',b).textContent=tabs[i];element('small','',b).textContent=count;
-    b.insertAdjacentHTML('beforeend',icon('arrow'));
+  for(const [i,src,list] of [[2,'costa',content.projects],[3,'estudio',content.posts],[8,'cocina',content.services]]){
+    const section=element('div','collection',links);
+    function paint(){
+      section.replaceChildren();
+      const index=positions[i]=Math.max(0,Math.min(positions[i],list.length-1));
+      const item=list[index],caption=item?.title||item?.name||tabs[i];
+      const frame=action('',()=>item?editItem(i,index):navigate(i));
+      frame.className='photo-crop';frame.setAttribute('aria-label','Editar '+caption);
+      section.append(frame);
+      const img=element('img','',frame),fallback='assets/'+src+'.webp';
+      img.onerror=()=>{img.onerror=null;img.src=fallback};
+      img.src=item?.images?.[0]||(i===8&&content.serviceImage)||fallback;img.alt='';
+      element('span','photo-label',frame).textContent=caption;
+      frame.insertAdjacentHTML('beforeend',icon('write'));
+      const row=element('div','widget-heading',section);
+      const link=action(tabs[i],()=>navigate(i));
+      element('small','',link).textContent=list.length;row.append(link);
+      if(list.length>1)for(const step of [-1,1])row.append(control(step<0?'back':'next',tabs[i]+(step<0?' anterior':' siguiente'),()=>{
+        positions[i]=(index+step+list.length)%list.length;paint();
+      }));
+      row.append(control('plus','Añadir a '+tabs[i],()=>{
+        if(i===8){show(i);panel.querySelector('.tools button').click();window.scrollTo(0,0)}
+        else newEntry(i);
+      }));
+    }
+    paint();
   }
 }
-let searchTerm='',layout='list',order='recent',redrawTickets;
+function setupCover(){
+  const choices=['salon','estudio','costa','dormitorio','terraza','cocina'];
+  let index=0;
+  try{index=Math.max(0,choices.indexOf(localStorage.getItem('maree-desk-cover')))}catch{}
+  const tools=element('div','cover-controls',cover);
+  const view=element('a','named',tools);view.href='index.html';view.target='_blank';view.rel='noopener';
+  view.innerHTML=icon('arrow')+'Ver sitio';
+  const paint=()=>cover.style.setProperty('--desk-photo','url("assets/'+choices[index]+'.webp")');
+  paint();
+  const change=control('image','Cambiar portada',()=>{
+    index=(index+1)%choices.length;paint();
+    try{localStorage.setItem('maree-desk-cover',choices[index]);notify('Portada del panel guardada en este navegador.')}
+    catch{notify('Portada cambiada para esta visita.')}
+  },true);
+  change.title='Cambiar la imagen del panel en este navegador';
+  tools.append(change);
+}
+setupCover();
+let searchTerm='',layout='list',order='recent',reverse=false,redrawTickets;
 const drawer=element('dialog','ticket-sheet',document.body);
 drawer.setAttribute('aria-labelledby','ticket-heading');
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -280,6 +348,112 @@ function tag(parent,status){
   const badge=element('span','status-tag',parent);
   badge.dataset.tone=stages.indexOf(status);badge.textContent=status;
 }
+const createDialog=element('dialog','new-ticket',document.body);
+createDialog.setAttribute('aria-labelledby','new-title');
+function newTicket(status=stages[0]){
+  createDialog.innerHTML=`<form method="post">
+    <div class="wide"><h2 id="new-title">Nuevo ticket</h2>
+    <p>Registrá una consulta externa. Solo el estudio verá este ticket.</p></div>
+    <label>Nombre y apellido<input name="name" required maxlength="90" autocomplete="off"></label>
+    <label>Teléfono IC<input name="phone" type="tel" required maxlength="40" autocomplete="off"></label>
+    <label class="wide">Correo opcional<input name="email" type="email" maxlength="160" autocomplete="off"></label>
+    <label>Servicio<input name="service" list="studio-services" required maxlength="70" placeholder="Elegir o escribir"><datalist id="studio-services"></datalist></label>
+    <label>Estado<select name="status"></select></label>
+    <label class="wide">Solicitud<textarea name="message" required maxlength="3000" rows="4" placeholder="¿Qué necesita el cliente?"></textarea></label>
+    <output class="wide sheet-error" role="alert"></output>
+    <div class="wide form-actions"><button type="button">Cancelar</button><button type="submit" class="btn">Crear ticket</button></div>
+  </form>`;
+  const form=createDialog.querySelector('form'),submit=form.querySelector('[type=submit]');
+  for(const item of content.services)form.querySelector('datalist').append(new Option(item.name,item.name));
+  for(const value of stages)form.elements.status.add(new Option(value,value,false,value===status));
+  const dismiss=()=>{if(!submit.disabled&&(!form.dataset.dirty||confirm('¿Descartar el ticket sin guardar?')))createDialog.close()};
+  form.oninput=()=>form.dataset.dirty='true';
+  form.querySelector('[type=button]').onclick=dismiss;
+  createDialog.oncancel=e=>{e.preventDefault();dismiss()};
+  form.onsubmit=async e=>{
+    e.preventDefault();submit.disabled=true;
+    try{
+      const created=await api('internal-tickets',Object.fromEntries(new FormData(form)));
+      messages=[created,...messages.filter(m=>m.id!==created.id)];
+      searchTerm=filter='';order='recent';reverse=false;
+      createDialog.close();show(tab);notify('Ticket '+number(created)+' creado.');
+      openTicket(created,messages);
+    }catch(err){form.querySelector('output').textContent=err.message}
+    finally{submit.disabled=false}
+  };
+  createDialog.showModal();
+}
+let moving=null,draggingCard=null;
+async function moveTicket(m,status){
+  if(moving||status===m.status)return;
+  moving=m.id;
+  const result=panel.querySelector('.ticket-result');
+  result.inert=true;
+  try{
+    const {event}=await api('ticket-status',{id:m.id,before:m.status,status},'PATCH');
+    for(const current of messages)if(current.id===m.id){
+      current.status=status;current.events.push(event);
+    }
+    notify(number(m)+' · '+status);
+  }catch(e){notify(e.message,true)}
+  finally{
+    moving=null;result.inert=false;
+    if(tab<=1)redrawTickets();
+  }
+}
+function editableStatus(parent,m){
+  const wrap=element('label','status-tag status-choice',parent);
+  wrap.dataset.tone=stages.indexOf(m.status);
+  element('span','',wrap).textContent=m.status;
+  wrap.insertAdjacentHTML('beforeend',icon('down'));
+  const select=element('select','',wrap);
+  select.setAttribute('aria-label','Estado de '+m.info.name);
+  for(const value of stages)select.add(new Option(value,value,false,value===m.status));
+  select.onchange=()=>moveTicket(m,select.value);
+}
+function renderBoard(result,rows){
+  const board=element('div','kanban',result);
+  for(const stage of stages){
+    const group=rows.filter(m=>m.status===stage);
+    const lane=element('div','lane',board);
+    const head=element('div','lane-top',lane);
+    tag(head,stage);element('small','',head).textContent=group.length;
+    head.append(control('plus','Crear ticket en '+stage,()=>newTicket(stage)));
+    lane.ondragover=e=>{
+      if(!draggingCard||draggingCard.status===stage)return;
+      e.preventDefault();e.dataTransfer.dropEffect='move';lane.classList.add('drop-target');
+      const bounds=result.getBoundingClientRect();
+      if(e.clientX>bounds.right-45)result.scrollLeft+=20;
+      if(e.clientX<bounds.left+45)result.scrollLeft-=20;
+    };
+    lane.ondragleave=e=>{if(!lane.contains(e.relatedTarget))lane.classList.remove('drop-target')};
+    lane.ondrop=e=>{
+      e.preventDefault();lane.classList.remove('drop-target');
+      if(draggingCard)moveTicket(draggingCard,stage);
+      draggingCard=null;
+    };
+    for(const m of group){
+      const card=element('div','work-card',lane);
+      card.draggable=true;
+      card.ondragstart=e=>{
+        draggingCard=m;e.dataTransfer.effectAllowed='move';
+        e.dataTransfer.setData('text/plain',number(m));card.classList.add('dragging');
+      };
+      card.ondragend=()=>{
+        draggingCard=null;card.classList.remove('dragging');
+        board.querySelectorAll('.drop-target').forEach(el=>el.classList.remove('drop-target'));
+      };
+      const b=action('',()=>openTicket(m,rows));card.append(b);
+      element('strong','',b).textContent=m.info.name;
+      element('span','',b).textContent=service(m);
+      element('small','',b).textContent=number(m)+' · '+shortDate.format(new Date(m.created));
+      editableStatus(card,m);
+    }
+    if(!group.length){
+      const add=action('＋ Nuevo ticket',()=>newTicket(stage));add.className='lane-add';lane.append(add);
+    }
+  }
+}
 function inbox(parent){
   const space=element('section','database',parent);
   const head=element('div','db-head',space);
@@ -288,6 +462,8 @@ function inbox(parent){
   const listView=control('list','Tabla',()=>switchView('list'),true);
   const boardView=control('board','Tablero',()=>switchView('board'),true);
   views.append(listView,boardView);
+  const add=control('plus','Nuevo ticket',()=>newTicket(stages.includes(filter)?filter:stages[0]),true);
+  add.classList.add('create-ticket');head.append(add);
   const bar=element('div','db-toolbar',space);
   const filters=element('div','ticket-filters',bar);
   const tools=element('div','db-controls',bar);
@@ -305,9 +481,9 @@ function inbox(parent){
   const sort=element('label','ticket-sort',tools);
   sort.innerHTML=icon('sort');sort.title='Ordenar tickets';
   const selector=element('select','',sort);selector.setAttribute('aria-label','Ordenar tickets');
-  for(const [id,text] of [['recent','Más recientes'],['old','Más antiguos'],['name','Nombre de cliente'],['stage','Estado']])selector.add(new Option(text,id));
+  for(const [id,text] of [['recent','Más recientes'],['old','Más antiguos'],['name','Nombre de cliente'],['stage','Estado'],['service','Servicio'],['number','Número de ticket']])selector.add(new Option(text,id));
   selector.value=order;
-  selector.onchange=()=>{order=selector.value;draw()};
+  selector.onchange=()=>{order=selector.value;reverse=false;draw()};
   const refresh=control('refresh','Actualizar tickets',async()=>{
     refresh.disabled=true;
     try{messages=await api('inquiries');draw();notify('Bandeja actualizada.')}finally{refresh.disabled=false}
@@ -338,48 +514,55 @@ function inbox(parent){
     result.replaceChildren();
     const query=fold(searchTerm.trim());
     const rows=messages.filter(m=>matches(m,filter)&&fold([m.info.name,m.info.service,m.info.email,m.info.phone,m.info.type,m.info.location,number(m),m.id].join(' ')).includes(query));
-    rows.sort((a,b)=>order==='name'?a.info.name.localeCompare(b.info.name,'es'):order==='stage'?stages.indexOf(a.status)-stages.indexOf(b.status):order==='old'?a.created.localeCompare(b.created):b.created.localeCompare(a.created));
+    rows.sort((a,b)=>order==='service'?service(a).localeCompare(service(b),'es'):order==='number'?a.id.localeCompare(b.id):order==='name'?a.info.name.localeCompare(b.info.name,'es'):order==='stage'?stages.indexOf(a.status)-stages.indexOf(b.status):order==='old'?a.created.localeCompare(b.created):b.created.localeCompare(a.created));
+    if(reverse)rows.reverse();
     const visible=tab||layout==='board'?rows:rows.slice(0,6);
     total.textContent=(visible.length<rows.length?visible.length+' de ':'')+rows.length+(rows.length===1?' ticket':' tickets');
-    if(!rows.length){
+    if(!rows.length&&layout==='list'){
       const empty=element('div','empty-inbox',result);
       empty.innerHTML=icon(messages.length?'search':'mail');
-      element('strong','',empty).textContent=messages.length?'Sin coincidencias':'Tu bandeja está al día';
-      element('p','',empty).textContent=messages.length?'Probá con otro nombre o estado.':'Las nuevas solicitudes de asesoría aparecerán aquí.';
-      empty.append(messages.length?action('Limpiar filtros',()=>{filter=search.value=searchTerm='';draw()}):control('link','Copiar enlace de asesoría',copyLink,true));
+      element('strong','',empty).textContent=query?'Sin coincidencias':filter?'Sin tickets en '+buttons.find(([k])=>k===filter)[1].firstChild.textContent.toLowerCase():'Tu bandeja está al día';
+      element('p','',empty).textContent=query||filter?'Probá con otro nombre o estado.':'Creá un ticket interno o compartí el enlace de asesoría.';
+      empty.append(query||filter?action('Limpiar filtros',()=>{filter=search.value=searchTerm='';draw()}):control('link','Copiar enlace de asesoría',copyLink,true));
       return;
     }
     if(layout==='board'){
-      const board=element('div','kanban',result);
-      for(const stage of stages){
-        const group=visible.filter(m=>m.status===stage);
-        if(!group.length)continue;
-        const lane=element('div','lane',board);tag(lane,stage);
-        element('small','',lane).textContent=group.length;
-        for(const m of group){
-          const b=action('',()=>openTicket(m,rows));lane.append(b);
-          element('strong','',b).textContent=m.info.name;
-          element('span','',b).textContent=service(m);
-          element('small','',b).textContent=number(m)+' · '+formatDate(m.created);
-        }
+      if(query||filter){
+        const clear=action('Quitar filtros · '+rows.length+' resultados',()=>{filter=searchTerm=search.value='';draw()});
+        clear.className='clear-board';result.append(clear);
       }
+      renderBoard(result,rows);
     }else{
       const table=element('table','ledger',result);
       table.setAttribute('aria-label','Tickets de asesoría');
       const header=table.createTHead().insertRow();
-      const titles=['Estado','Cliente','Servicio','Fecha','Ticket',''];
-      for(const title of titles)element('th','',header).textContent=title;
+      for(const [title,key] of [['Estado','stage'],['Cliente','name'],['Servicio','service'],['Fecha','recent'],['Ticket','number'],['','']]){
+        const th=element('th','',header);
+        if(!key)continue;
+        const active=order===key||(key==='recent'&&order==='old');
+        const b=action(title,()=>{
+          if(key==='recent'){order=order==='recent'?'old':'recent';reverse=false}
+          else{reverse=order===key?!reverse:false;order=key}
+          selector.value=order;draw();
+        });
+        if(active){
+          const desc=order==='recent'||reverse;
+          th.setAttribute('aria-sort',desc?'descending':'ascending');
+          b.append(desc?' ↓':' ↑');
+        }
+        th.append(b);
+      }
       const body=table.createTBody();
       visible.forEach((m,i)=>{
         const tr=body.insertRow();tr.style.setProperty('--row',Math.min(i,7));
-        tag(tr.insertCell(),m.status);
+        editableStatus(tr.insertCell(),m);
         const open=action(m.info.name,()=>openTicket(m,rows));
         open.setAttribute('aria-label','Abrir ticket '+number(m)+' de '+m.info.name);
         const client=tr.insertCell();client.append(open);
         element('span','mobile-service',client).textContent=service(m);
         tr.insertCell().textContent=service(m);
         tr.insertCell().textContent=shortDate.format(new Date(m.created)).replaceAll(' de ',' ');tr.insertCell().textContent=number(m);
-        tr.insertCell().innerHTML=icon('next');tr.onclick=e=>{if(!e.target.closest('button'))open.click()};
+        tr.insertCell().innerHTML=icon('next');tr.onclick=e=>{if(!e.target.closest('button,label,select'))open.click()};
       });
     }
   }
@@ -445,6 +628,10 @@ function ticket(m,card,strip){
     const publicLabel=element('label','',card);publicLabel.textContent='Respuesta visible en Mis tickets';
     const reply=element('textarea','',publicLabel);reply.maxLength=2000;reply.placeholder='Escribí una respuesta o dejá este campo vacío';
     const feedback=element('output','sheet-error',card);feedback.setAttribute('role','alert');
+    if(info.internal){
+      publicLabel.remove();
+      element('p','internal-note',card).textContent='Ticket interno · Sin cuenta de cliente vinculada.';
+    }
     const actions=element('div','tools',card);
     const update=action('Guardar ticket',async()=>{
       update.disabled=true;strip.inert=true;card.inert=true;

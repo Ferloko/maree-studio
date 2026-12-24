@@ -143,4 +143,24 @@ test('Mareé Studio',async t=>{
     for(const key of ['palettes','services','tips'])assert.deepEqual(empty[key],[]);
     assert.equal((await (await request('history/3',undefined,true)).json()).palettes[0].colors[0],'#112233');
   });
+  await t.test('Tickets internos y movimientos de estado',async()=>{
+    const data={name:'Rosa',phone:'1234',service:'Diseño',message:'Por teléfono',status:'Pendiente',accountId:'falso'};
+    assert.equal((await request('internal-tickets',data)).status,403);
+    assert.equal((await request('internal-tickets',data,client)).status,403);
+    assert.equal((await request('internal-tickets',{...data,name:''},true)).status,400);
+    const ticket=await (await request('internal-tickets',data,true)).json();
+    assert.equal(ticket.info.internal,true);
+    assert.equal(ticket.info.accountId,undefined);
+    const {id}=ticket;
+    await request('inquiries',{id,status:'Pendiente',quote:'privado'},true,'PATCH');
+    const change={id,before:'Pendiente',status:'En revisión'};
+    assert.equal((await request('ticket-status',change,client,'PATCH')).status,403);
+    assert.equal((await request('ticket-status',change,true,'PATCH')).status,200);
+    assert.equal((await request('ticket-status',change,true,'PATCH')).status,409);
+    const saved=(await (await request('inquiries',undefined,true)).json()).find(t=>t.id===id);
+    assert.equal(saved.quote,'privado');
+    assert.equal(saved.status,'En revisión');
+    assert.equal(saved.events.length,1);
+    assert.equal((await (await request('mine',undefined,client)).json()).some(t=>t.id===id),false);
+  });
 });

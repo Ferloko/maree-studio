@@ -162,6 +162,23 @@ export async function handle(request,{db,bucket,admin,user,provider}){
       return json({ok:true,id},201);
     }
     check(admin,'Ingresá con la cuenta del estudio.',403);
+    if(route==='internal-tickets'&&method==='POST'){
+      const b=await body();
+      const info={internal:true,name:str(b.name,90,true),phone:str(b.phone,40,true),
+        email:email(b.email||''),service:str(b.service,70,true),message:str(b.message,3000,true),photos:[]};
+      const id=crypto.randomUUID();
+      check(stages.includes(b.status));
+      await query('INSERT INTO inquiries (id,info,status,quote,created) VALUES (?,?,?,?,?)',id,JSON.stringify(info),b.status,'',now).run();
+      return json({id,info,status:b.status,quote:'',created:now,events:[]},201);
+    }
+    if(route==='ticket-status'&&method==='PATCH'){
+      const b=await body();
+      check(stages.includes(b.status)&&stages.includes(b.before)&&idPattern.test(b.id)&&b.status!==b.before);
+      const row=await query('UPDATE inquiries SET status=? WHERE id=? AND status=? RETURNING id',b.status,b.id,b.before).first();
+      check(row,'Este ticket cambió. Actualizá la bandeja para ver su estado.',409);
+      const event=await query('INSERT INTO ticket_events(ticket,created,body) VALUES (?,?,?) RETURNING *',b.id,now,'Estado · '+b.status).first();
+      return json({event});
+    }
     if(route==='admin'&&method==='GET'){
       const row=await latest();
       return json({content:row?JSON.parse(row.content):null,version:row?.id||0,
