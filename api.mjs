@@ -15,7 +15,8 @@ function email(value){
   check(!address||/^[^\s@?&]+@[^\s@?&]+\.[^\s@?&]+$/.test(address),'Revisá el correo.');
   return address;
 }
-function image(value){check(imagePattern.test(value),'Imagen no válida.');return value}
+const linkedImages=new Set(["https://i.imgur.com/t2ch2Yz_d.webp?maxwidth=760&fidelity=grand", "https://i.imgur.com/XD9ZRMm_d.webp?maxwidth=760&fidelity=grand", "https://i.imgur.com/oyFQXk3_d.webp?maxwidth=760&fidelity=grand"]);
+function image(value){check(typeof value==='string'&&(linkedImages.has(value)||imagePattern.test(value)),'Imagen no válida.');return value}
 function validate(s){
   check(s&&Array.isArray(s.projects)&&Array.isArray(s.posts));
   function item(p,post){
@@ -27,6 +28,28 @@ function validate(s){
   }
   check(!s.facebook||/^https:\/\/face-es\.gta\.world\//.test(s.facebook),'Usá un enlace de Facebrowser.');
   const extra={};
+  for(const k of ['serviceImage','popupImage'])if(s[k]!==undefined)extra[k]=image(s[k]);
+  if(s.copy){
+    check(Object.keys(s.copy).length<=100);
+    extra.copy=Object.fromEntries(Object.entries(s.copy).map(([k,v])=>{
+      check(/^[a-z][a-zA-Z]{0,39}$/.test(k));
+      return [k,str(v,1000)];
+    }));
+  }
+  if(s.theme){
+    extra.theme={};
+    for(const k of ['ink','accent','wash']){
+      check(typeof s.theme[k]==='string'&&/^#[0-9a-f]{6}$/i.test(s.theme[k]),'Revisá los colores de la web.');
+      extra.theme[k]=s.theme[k];
+    }
+  }
+  if(s.blocks!==undefined){
+    check(Array.isArray(s.blocks)&&s.blocks.length<=60);
+    extra.blocks=s.blocks.map(b=>{
+      check(b&&['index','proyectos','estudio','diario','servicios','contacto','proyecto'].includes(b.page));
+      return {page:b.page,title:str(b.title,150,true),body:str(b.body,5000),image:b.image?image(b.image):''};
+    });
+  }
   if(s.paletteImage!==undefined)extra.paletteImage=image(s.paletteImage);
   for(const key of ['palettes','tips','services']){
     if(s[key]===undefined)continue;

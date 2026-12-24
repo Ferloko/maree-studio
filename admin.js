@@ -1,7 +1,7 @@
-import {defaults,esc,api,formatDate,stages} from './maree-data.js';
+import {withAlbum,albumPhotos,copyFields,defaults,esc,api,formatDate,stages} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const panel=$('#panel'),save=$('#save'),picker=$('dialog');
-const tabs=['Resumen','Consultas','Proyectos','Diario','Portada y contacto','Historial','Paletas','Consejos','Servicios'];
+const tabs=['Resumen','Consultas','Proyectos','Diario','Portada y contacto','Historial','Paletas','Consejos','Servicios','Textos','Secciones','Identidad','Álbum'];
 const channel='BroadcastChannel' in window?new BroadcastChannel('maree-v2'):null;
 let content,version,media,historyList,messages,dirty=false,tab=0,choose,drag,filter='',timer,mutation=0;
 function notify(text,error=false){
@@ -22,7 +22,7 @@ async function init(){
     const data=await api('admin');
     version=data.version;media=data.media.map(m=>'api/media/'+m.id);historyList=data.history;
     messages=await api('inquiries');
-    content=data.content||structuredClone(defaults);
+    content=structuredClone(withAlbum(data.content||defaults));
     let old;
     try{old=JSON.parse(sessionStorage.getItem('maree-v2-draft'))}catch{}
     if(old&&old.version===version&&confirm('¿Recuperar el borrador de esta pestaña?')){
@@ -81,7 +81,7 @@ function element(tag,cls='',parent=panel){
 function library(fn){
   choose=fn;
   const box=$('#library');box.replaceChildren();$('#feedback').textContent='';
-  for(const src of [...media,...['salon','costa','dormitorio','cocina','terraza','estudio','astrid'].map(n=>'assets/'+n+'.webp')]){
+  for(const src of [...media,...albumPhotos,...['salon','costa','dormitorio','cocina','terraza','estudio','astrid'].map(n=>'assets/'+n+'.webp')]){
     const b=action('Usar imagen',()=>{choose(src);picker.close()});
     const img=document.createElement('img');img.src=src;img.alt='';b.prepend(img);box.append(b);
   }
@@ -197,8 +197,9 @@ function history(){
   file.onchange=async()=>{
     try{
       const v=JSON.parse(await file.files[0].text());
-      if((v.cover&&!/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(v.cover))||!Array.isArray(v.projects)||!Array.isArray(v.posts)||![...v.projects,...v.posts].every(p=>Array.isArray(p.images)&&p.images.every(x=>/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(x)))||!(/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(v.heroImage)))throw Error();
-      if(v.paletteImage&&!/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(v.paletteImage))throw Error();
+      const allowed=x=>albumPhotos.includes(x)||/^(assets\/[a-z]+\.webp|api\/media\/[0-9a-f-]{36})$/.test(x);
+      if(!allowed(v.heroImage)||!Array.isArray(v.projects)||!Array.isArray(v.posts)||![...v.projects,...v.posts].every(p=>Array.isArray(p.images)&&p.images.every(allowed)))throw Error();
+      for(const src of [v.cover,v.paletteImage,v.serviceImage,v.popupImage,...(v.blocks||[]).map(b=>b.image)])if(src&&!allowed(src))throw Error();
       for(const key of ['tips','services','palettes']){
         if(v[key]===undefined)continue;
         if(!Array.isArray(v[key])||v[key].length>40)throw Error();
@@ -264,18 +265,26 @@ function collections(key){
   });
 }
 function show(index){
+  content.copy={...defaults.copy,...content.copy};
+  content.theme={...defaults.theme,...content.theme};
+  content.blocks??=[];
+  for(const key of ['popupImage','serviceImage'])content[key]??=defaults[key];
+  $('h1').textContent=index?tabs[index]:'Mi estudio';
   for(const k of ['palettes','tips','services','paletteImage'])content[k]??=structuredClone(defaults[k]);
   tab=index;panel.replaceChildren();$('#tabs').replaceChildren();
-  tabs.forEach((name,i)=>{
+  for(const i of [0,1,2,12,3,8,6,7,4,9,10,11,5]){
+    const name=tabs[i];
     const b=action(name,async()=>{if(i===1)messages=await api('inquiries');show(i)});
     b.setAttribute('aria-pressed',String(i===tab));$('#tabs').append(b);
-  });
+  }
   if(tab===0){
     const stats=element('div','stats');
     for(const [name,n,to] of [['Pendientes',messages.filter(m=>m.status===stages[0]).length,1],['Consultas',messages.length,1],['Proyectos',content.projects.length,2],['Entradas',content.posts.length,3]]){
       const b=action(name,()=>{filter=name==='Pendientes'?stages[0]:'';show(to)});
       b.innerHTML='<b>'+n+'</b>'+esc(name);stats.append(b);
     }
+    const shortcuts=element('div','tools');
+    for(const [name,to] of [['Organizar fotos',12],['Editar textos',9],['Añadir secciones',10]])shortcuts.append(action(name,()=>show(to)));
     element('h2').textContent='Últimas consultas';
     if(!messages.length)element('p').textContent='Cuando recibas una solicitud aparecerá acá.';
     messages.slice(0,5).forEach(m=>element('article').textContent=m.info.name+' · '+(m.info.service||m.info.type)+' · '+m.status);
@@ -287,6 +296,133 @@ function show(index){
     element('h3','',card).textContent='Foto de portada';gallery(card,content,'cover');
     element('h3','',card).textContent='Retrato del estudio';gallery(card,content,'heroImage');
   }else if(tab===5)history();
+  else if(tab===9){
+    for(const group of new Set(copyFields.map(f=>f[0]))){
+      const card=element('article');
+      element('h3','',card).textContent=group;
+      const fields=element('div','fields',card);
+      for(const [g,key,label,,sample] of copyFields)if(g===group)field(fields,content.copy,key,label,key==='headline'||sample.length>55?'area':'text');
+    }
+  }else if(tab===10)blocks();
+  else if(tab===11){
+    const card=element('article');
+    element('h3','',card).textContent='Colores del sitio';
+    const colors=element('div','swatch-edit',card);
+    for(const [key,label] of [['ink','Texto'],['accent','Botones'],['wash','Fondos suaves']])field(colors,content.theme,key,label,'color');
+    for(const [key,label] of [['serviceImage','Imagen de servicios'],['popupImage','Imagen de asesoría']]){
+      element('h3','',card).textContent=label;gallery(card,content,key);
+    }
+  }else if(tab===12)albumEditor();
   else collections(['palettes','tips','services'][tab-6]);
+}
+function blocks(){
+  const list=content.blocks;
+  const bar=element('div','tools');
+  bar.append(action('+ Nueva sección',()=>{
+    if(list.length>=60)throw Error('Se alcanzó el límite de 60 secciones.');
+    list.unshift({page:'index',title:'Nueva sección',body:'',image:''});changed();show(tab);
+  }));
+  element('p').textContent='Cada sección aparece al final de la página elegida, antes del pie. Podés combinar una foto con texto o publicar solo texto.';
+  list.forEach((block,i)=>{
+    const card=element('article'),bar=element('div','tools',card);
+    const select=element('select','',bar);select.setAttribute('aria-label','Página de destino');
+    for(const [key,name] of Object.entries({index:'Inicio',proyectos:'Proyectos',proyecto:'Todas las fichas',servicios:'Servicios',estudio:'Estudio',diario:'Diario',contacto:'Contacto'}))select.add(new Option(name,key));
+    select.value=block.page;select.onchange=()=>{block.page=select.value;changed()};
+    function move(to){list.splice(to,0,...list.splice(i,1));changed();show(tab)}
+    if(i)bar.append(action('Subir',()=>move(i-1)));
+    if(i+1<list.length)bar.append(action('Bajar',()=>move(i+1)));
+    bar.append(action('Eliminar',()=>{if(confirm('¿Quitar esta sección?')){list.splice(i,1);changed();show(tab)}}));
+    const fields=element('div','fields',card);
+    field(fields,block,'title','Título');field(fields,block,'body','Contenido','area');
+    if(block.image){
+      gallery(card,block,'image');
+      bar.append(action('Quitar imagen',()=>{block.image='';changed();show(tab)}));
+    }else bar.append(action('Añadir imagen',()=>library(src=>{block.image=src;changed();show(tab)})));
+  });
+}
+
+// Local suggestions only. Files are uploaded after the creator confirms a group.
+const albumFiles=[];
+let groupNumber=0,working=false;
+function fingerprint(pixels){
+  const bins=new Float32Array(16);
+  for(let i=0;i<pixels.length;i+=4){
+    const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]];
+    const level=Math.min(3,Math.floor((r*.3+g*.6+b*.1)/64));
+    const tint=g>r+12&&g>b+12?3:r>b+16?1:b>r+16?2:0;
+    bins[4*level+tint]+=4/pixels.length;
+  }
+  return bins;
+}
+function difference(a,b){
+  return a.reduce((sum,x,i)=>sum+Math.abs(x-b[i]),0)/2;
+}
+async function readPhoto(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>4194304)throw Error('Usá JPG, PNG o WebP de hasta 4 MB.');
+  const bitmap=await createImageBitmap(file);
+  const canvas=document.createElement('canvas');
+  canvas.width=32;canvas.height=24;
+  const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0,32,24);bitmap.close();
+  const vector=fingerprint(ctx.getImageData(0,0,32,24).data);
+  let best=.24,group=0;
+  for(const p of albumFiles){
+    const d=difference(vector,p.vector);
+    if(d<best){group=p.group;best=d}
+  }
+  albumFiles.push({file,vector,group:group||++groupNumber,url:URL.createObjectURL(file)});
+}
+function albumEditor(){
+  const intro=element('article');
+  element('h3','',intro).textContent='Organizá tus fotografías';
+  element('p','',intro).textContent='Elegí varias fotos para agruparlas por luz y color. Revisá los muebles y acabados antes de crear el proyecto. Los grupos son temporales y se pierden al recargar.';
+  const pick=element('input','',intro);pick.type='file';pick.multiple=true;pick.accept='image/jpeg,image/png,image/webp';pick.disabled=working;
+  pick.setAttribute('aria-label','Elegir fotografías del álbum');
+  pick.onchange=async()=>{
+    const files=[...pick.files];if(!files.length||working)return;
+    if(files.length+albumFiles.length>100){notify('Elegí hasta 100 fotos por vez.',true);return}
+    working=pick.disabled=true;
+    let errors=0;
+    for(const f of files){try{await readPhoto(f)}catch{errors++}}
+    working=false;if(tab===12)show(12);
+    notify(errors?errors+' archivos no se pudieron leer. Usá JPG, PNG o WebP de hasta 4 MB.':'Revisá los grupos antes de subir las fotos.',!!errors);
+  };
+  const groups=[...new Set(albumFiles.map(p=>p.group))];
+  for(const group of groups){
+    const photos=albumFiles.filter(p=>p.group===group);
+    const card=element('article');
+    element('h3','',card).textContent='Grupo '+group+' · '+photos.length;
+    const grid=element('div','album-grid',card);
+    for(const photo of photos){
+      const tile=element('div','',grid);
+      const img=element('img','',tile);img.src=photo.url;img.alt=photo.file.name;
+      const sel=element('select','',tile);sel.setAttribute('aria-label','Mover '+photo.file.name);
+      for(const n of groups)sel.add(new Option('Grupo '+n,n));
+      sel.add(new Option('Separar','new'));sel.add(new Option('Quitar','remove'));
+      sel.value=group;sel.disabled=working;
+      sel.onchange=()=>{
+        if(working)return;
+        if(sel.value==='remove'){URL.revokeObjectURL(photo.url);albumFiles.splice(albumFiles.indexOf(photo),1)}
+        else photo.group=sel.value==='new'?++groupNumber:Number(sel.value);
+        show(12);
+      };
+    }
+    const bar=element('div','tools',card);
+    const create=action('Crear proyecto con este grupo',async()=>{
+      if(working)return;
+      if(photos.length>30)throw Error('Separá el grupo en proyectos de hasta 30 fotos.');
+      if(!confirm('¿Subir estas fotos a la biblioteca del estudio y crear un borrador?'))return;
+      working=true;show(12);
+      try{
+        for(const [i,p] of photos.entries()){
+          notify('Subiendo '+(i+1)+' de '+photos.length);
+          if(!p.src){p.src='api/media/'+(await api('upload',p.file)).id;media.unshift(p.src)}
+        }
+        content.projects.unshift({title:'Proyecto '+group,category:'',description:'',images:photos.map(p=>p.src),detail:''});
+        for(const p of photos){URL.revokeObjectURL(p.url);albumFiles.splice(albumFiles.indexOf(p),1)}
+        changed();show(2);
+      }finally{working=false;if(tab===12)show(12)}
+    });
+    create.disabled=working;bar.append(create);
+  }
 }
 init();

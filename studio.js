@@ -1,6 +1,16 @@
-import {defaults,esc,api,formatDate} from './maree-data.js';
+import {withAlbum,copyFields,defaults,esc,api,formatDate} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const page=document.body.dataset.page;
+document.addEventListener('error',event=>{
+  const img=event.target;
+  if(img instanceof HTMLImageElement&&img.src.startsWith('https://i.imgur.com/')){
+    img.hidden=true;
+    const link=document.createElement('span');
+    link.className='missing-photo';
+    link.textContent='Foto de Imgur no disponible';
+    img.after(link);
+  }
+},true);
 const title=document.title.split(' | ')[0];
 const legacy={inicio:'index',astrid:'estudio',servicios:'servicios',contacto:'contacto',diario:'diario',proyectos:'proyectos'};
 const anchor=location.hash.slice(1);
@@ -356,7 +366,7 @@ function showProject(projects,keys,brand){
   const img=$('#scene');
   img.hidden=false;
   const move=carousel($('#frames'),project.images.length?project.images:['assets/estudio.webp'],(src,i)=>{
-    img.src=src;img.alt=project.title+' · '+(i+1);
+    img.parentElement.querySelector('.missing-photo')?.remove();img.hidden=false;img.src=src;img.alt=project.title+' · '+(i+1);
     if(!motion.matches)img.animate([{opacity:.55},{opacity:1}],{duration:350});
   });
   document.onkeydown=e=>{
@@ -399,14 +409,15 @@ function cards(target,list,journal=false,keys){
 }
 let signature='';
 function render(data){
+  data=withAlbum(data);
   if(signature===JSON.stringify(data))return;
   signature=JSON.stringify(data);
   sections(data);
+  personalize(data);
   const {brand,tagline,intro,aboutTitle,aboutText,heroImage,email,facebook,projects,posts}=data;
   document.title=title+' | '+brand;
   $('.wordmark span').textContent=brand.replace(/\s+studio$/i,'');
   $('.wordmark').setAttribute('aria-label',brand+', inicio');
-  $('#foot').textContent='© '+new Date().getFullYear()+' '+brand+' · Astrid Williams';
   if(page==='index'){
     $('#tagline').textContent=tagline;
     $('#intro').textContent=intro;
@@ -443,7 +454,7 @@ function render(data){
     cards('#cards',projects.filter(p=>!sel.value||p.category===sel.value),false,keys);
   };
   sel.onchange();
-  $('#proyectos .note').textContent=projects.length?'Propuestas conceptuales de interiorismo en San Andreas. Imágenes ilustrativas.':'Próximamente, nuevos proyectos.';
+  if(!projects.length)$('#proyectos .note').textContent='Próximamente, nuevos proyectos.';
 }
 
 // Reveal a photo only once, including new ones after an environment filter.
@@ -490,3 +501,26 @@ form.onsubmit=async e=>{
   }catch(error){output.textContent='No se pudo confirmar el envío. '+error.message}
   finally{button.disabled=false}
 };
+
+function personalize(data){
+  const copy={...defaults.copy,...data.copy};
+  for(const [,key,,selector] of copyFields){
+    document.querySelectorAll(selector).forEach(el=>el.textContent=copy[key]);
+  }
+  for(const [key,css] of [['ink','--ink'],['accent','--blue'],['wash','--wash']]){
+    document.body.style.setProperty(css,data.theme?.[key]||defaults.theme[key]);
+  }
+  $('.request-body .label').textContent=data.brand;
+  $('.request-cover img').src=data.popupImage||defaults.popupImage;
+  if($('.materials img'))$('.materials img').src=data.serviceImage||defaults.serviceImage;
+  $('#foot').textContent='© '+new Date().getFullYear()+' '+data.brand+' · '+copy.signature;
+  document.querySelectorAll('.custom-section').forEach(el=>{observer?.unobserve(el);el.remove()});
+  for(const block of data.blocks||[]){
+    if(block.page!==page)continue;
+    const section=document.createElement('section');
+    section.className='custom-section reveal';
+    section.innerHTML=(block.image?'<img loading="lazy" alt="" src="'+esc(block.image)+'">':'')+
+      '<div><h2>'+esc(block.title)+'</h2><p>'+esc(block.body)+'</p></div>';
+    $('main').append(section);observe(section);
+  }
+}

@@ -24,7 +24,7 @@ test('Mareé Studio',async t=>{
   t.after(()=>{p.kill();rmSync(dir,{recursive:true,force:true})});
   await once(p.stdout,'data');
   await t.test('Sitio, imágenes y panel',async()=>{
-    for(const file of ['','assets/concha.svg',defaults.cover,defaults.heroImage,...defaults.projects.flatMap(p=>p.images)])assert.equal((await fetch(base+file)).status,200);
+    for(const file of ['','assets/concha.svg',defaults.cover,defaults.heroImage,...defaults.projects.flatMap(p=>p.images).filter(src=>src.startsWith('assets/'))])assert.equal((await fetch(base+file)).status,200);
     assert.equal((await fetch(base+'admin.html')).status,401);
     assert.equal((await fetch(base+'admin.html',{headers:auth})).status,200);
     assert.equal((await request('admin')).status,403);
@@ -37,6 +37,7 @@ test('Mareé Studio',async t=>{
       const res=await fetch(base+page+'.html');
       assert.equal(res.status,200);
       const html=await res.text();
+      assert.ok(!html.includes('admin.html'));
       assert.ok(html.includes('data-page="'+page+'"'));
       assert.equal(html.includes('class="hero"'),page==='index');
       assert.equal(html.includes('id="directForm"'),page==='contacto');
@@ -94,9 +95,15 @@ test('Mareé Studio',async t=>{
     content.services.splice(0,1);
     content.tips[0].name='¿Qué conservar?';
     content.paletteImage='assets/costa.webp';
+    content.copy.headline='Diseños del estudio';
+    content.blocks=[{page:'index',title:'Luz',body:'Texto de prueba',image:'assets/estudio.webp'}];
+    content.theme.ink='#334455';
+    content.popupImage='https://example.com/no.webp';
+    assert.equal((await save(2)).status,400);
+    content.popupImage='assets/salon.webp';
     assert.equal((await save(2)).status,200);
     const saved=(await (await request('site')).json()).content;
-    for(const key of ['palettes','services','tips','paletteImage'])assert.deepEqual(saved[key],content[key]);
+    for(const key of ['palettes','services','tips','paletteImage','copy','theme','blocks','popupImage','projects'])assert.deepEqual(saved[key],content[key]);
     content.palettes=[];content.tips=[];content.services=[];
     assert.equal((await save(3)).status,200);
     const empty=(await (await request('site')).json()).content;

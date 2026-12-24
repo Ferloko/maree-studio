@@ -469,3 +469,11 @@ footer span{width:100%}
  #ficha{padding-block:50px}
  .showcase{padding-bottom:4vh}
 }
+#headline,.custom-section p{white-space:pre-line}
+.custom-section{display:flex;align-items:center;background:var(--wash);overflow-wrap:anywhere}
+.custom-section img{width:50%;height:clamp(340px,42vw,680px)}
+.custom-section>div{padding:6vw;flex:1;min-width:0}
+.custom-section:nth-child(even){flex-direction:row-reverse;background:var(--paper)}
+.custom-section p{margin-bottom:0}
+@media(max-width:700px){.custom-section{display:block}.custom-section img{width:100%;height:35svh}.custom-section>div{padding-block:42px}}
+.missing-photo{display:grid;place-items:center;height:100%;background:#47382d;color:white;font-size:13px}

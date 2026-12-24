@@ -44,3 +44,58 @@ export async function api(path,body,method=body?'POST':'GET'){
   if(!r.ok)throw Error(data.error||'No se pudo completar la operación.');
   return data;
 }
+
+// Shared field definitions keep the editor and public pages in sync.
+export const copyFields=[
+  ['Inicio','headline','Título principal','#headline','Diseño de\ninteriores'],
+  ['Inicio','sub','Subtítulo','.copy p','Proyectos a medida por Astrid Williams'],
+  ['Inicio','rooms','Ambientes','.room-heading h3','Ideas por ambiente'],
+  ['Inicio','see','Enlace al portafolio','.room-heading a','Ver proyectos'],
+  ['Inicio','color','Etiqueta de paletas','.palette .label','El color en casa'],
+  ['Inicio','palette','Título de paletas','#paletteTitle','Elegí una paleta'],
+  ['Inicio','use','Botón de paletas','#paletteLink','Quiero usar esta paleta'],
+  ['Inicio','advice','Etiqueta de consejos','.advice .label','Consejos de Astrid'],
+  ['Inicio','tips','Título de consejos','#tipsTitle','Antes de renovar'],
+  ['Inicio','read','Enlace al diario','.advice a','Leer el diario'],
+  ['Inicio','closing','Título de cierre','.start h2','¿Qué querés cambiar en casa?'],
+  ['Inicio','closingBody','Texto de cierre','.start p','Podés empezar por un rincón o contarme cómo imaginás la casa entera.'],
+  ['Inicio','offer','Enlace a servicios','.start .text','Nuestros servicios'],
+  ['Navegación','home','Inicio','nav a[href="index.html"],footer a[href="index.html"]','Inicio'],
+  ['Navegación','projects','Proyectos','header a[href="proyectos.html"],nav a[href="proyectos.html"],#proyectos h1','Proyectos'],
+  ['Navegación','services','Servicios','header a[href="servicios.html"],nav a[href="servicios.html"],#servicios h1','Servicios'],
+  ['Navegación','studio','Estudio','header a[href="estudio.html"],nav a[href="estudio.html"],#astrid .label','El estudio'],
+  ['Navegación','journal','Diario','nav a[href="diario.html"],footer a[href="diario.html"]','Diario'],
+  ['Navegación','contact','Contacto','footer a[href="contacto.html"],#contacto .label','Contacto'],
+  ['Navegación','menu','Menú','#toggle span','Menú'],
+  ['Navegación','action','Botón de asesoría','#menu a[href="contacto.html"],.copy a,.start .btn,#ficha .btn','Solicitar asesoría'],
+  ['Páginas','caption','Nota del portafolio','#proyectos .note','Propuestas conceptuales de interiorismo en San Andreas. Imágenes ilustrativas.'],
+  ['Páginas','credit','Crédito de proyecto','#ficha .label','Diseño de interiores · Astrid Williams'],
+  ['Páginas','return','Regreso al catálogo','#back','← Volver a proyectos'],
+  ['Páginas','more','Detalle de proyecto','#more','Ver detalles ↓'],
+  ['Páginas','serviceIntro','Descripción de servicios','#servicios .lead p','Desde elegir una paleta de colores hasta planificar una reforma completa.'],
+  ['Páginas','request','Botón de servicio','#services details a','Solicitar este servicio'],
+  ['Páginas','signature','Firma y pie de página','.signature','Astrid Williams'],
+  ['Páginas','aboutLink','Botón del estudio','.about-link','Hablemos de tu proyecto'],
+  ['Páginas','blog','Título del diario','#diario h1','Diario del estudio'],
+  ['Páginas','empty','Diario vacío','#emptyJournal','Pronto compartiremos nuevas notas del estudio.'],
+  ['Contacto','heading','Título de contacto','#contacto h1','Solicitá una asesoría'],
+  ['Contacto','lead','Introducción','#contacto h1 + p','Contame qué tenés en mente. Te contactaré para definir el alcance del trabajo y preparar un presupuesto.'],
+  ['Contacto','note','Indicaciones','#contacto .note,.request-body > p','Usá los datos de tu personaje en San Andreas.'],
+  ['Contacto','popup','Ventana de asesoría','#consultTitle','Hablemos de tu espacio'],
+  ['Contacto','send','Envío','#inquiry button','Enviar consulta']
+];
+defaults.copy=Object.fromEntries(copyFields.map(([,key,,,value])=>[key,value]));
+defaults.serviceImage=defaults.popupImage='assets/estudio.webp';
+defaults.blocks=[];
+defaults.theme={ink:'#292724',wash:'#f4f1ed',accent:'#332f2d'};
+
+export const albumPhotos=["https://i.imgur.com/t2ch2Yz_d.webp?maxwidth=760&fidelity=grand", "https://i.imgur.com/XD9ZRMm_d.webp?maxwidth=760&fidelity=grand", "https://i.imgur.com/oyFQXk3_d.webp?maxwidth=760&fidelity=grand"];
+const brickSeries=[
+  {title:'Ladrillo y sombra',category:'Dormitorio',description:'Serie nocturna · 01',detail:'Dos ángulos del mismo dormitorio. Desde la entrada, la cama baja deja a la vista el retrato y la estantería. En la toma inversa se descubre el vestidor detrás del tabique. Las lámparas de pared marcan el recorrido sin iluminar todo el techo.',images:albumPhotos.slice(0,2)},
+  {title:'Un baño en ámbar',category:'Baño',description:'Serie nocturna · 02',detail:'La bañera clara ocupa el fondo de un baño estrecho. Una luz puntual sobre el muro deja ver el relieve del ladrillo y dibuja una franja cálida sobre el borde de la bañera.',images:albumPhotos.slice(2)}
+];
+export function withAlbum(data){
+  if(data.copy)return data;
+  return {...data,projects:[...data.projects,...brickSeries.filter(p=>!data.projects.some(q=>q.images.includes(p.images[0])))]};
+}
+defaults.projects.push(...brickSeries);
