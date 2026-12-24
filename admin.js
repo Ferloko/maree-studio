@@ -4,7 +4,11 @@ const panel=$('#panel'),save=$('#save'),picker=$('dialog');
 const tabs=['Resumen','Tickets','Proyectos','Diario','Portada y contacto','Historial','Paletas','Consejos','Servicios','Textos','Secciones','Identidad','Álbum'];
 const channel='BroadcastChannel' in window?new BroadcastChannel('maree-v2'):null;
 let content,version,media,historyList,messages,dirty=false,tab=0,choose,drag,filter='',timer,mutation=0;
+let hideNotice;
 function notify(text,error=false){
+  clearTimeout(hideNotice);
+  $('#notice').hidden=false;
+  if(!error)hideNotice=setTimeout(()=>{$('#notice').hidden=true},3400);
   $('#notice').textContent=text;
   $('#notice').classList.toggle('error',error);
 }
@@ -12,7 +16,7 @@ function draft(){
   try{sessionStorage.setItem('maree-v2-draft',JSON.stringify({version,content}))}catch{notify('Guardá tus cambios antes de cerrar esta pestaña.',true)}
 }
 function changed(){
-  mutation++;dirty=true;
+  mutation++;dirty=true;save.classList.add('unsaved');
   clearTimeout(timer);timer=setTimeout(draft,300);
   notify('Borrador en esta pestaña. Pulsá Guardar para actualizar el sitio.');
 }
@@ -27,13 +31,13 @@ async function init(){
     try{old=JSON.parse(sessionStorage.getItem('maree-v2-draft'))}catch{}
     if(old&&old.version===version&&confirm('¿Recuperar el borrador de esta pestaña?')){
       content=old.content;changed();
-    }else notify('Los cambios del sitio se publican al guardar. Las consultas se actualizan por separado.');
+    }else $('#notice').hidden=true;
     save.disabled=false;
     show(0);
     if(channel)channel.onmessage=async event=>{
       if(event.data==='inquiry'){
         messages=await api('inquiries');
-        if(tab===0)show(0);
+        if(tab<=1)redrawTickets();
         notify('Llegó una nueva consulta. Abrí Tickets para verla.');
       }
     };
@@ -45,7 +49,7 @@ save.onclick=async()=>{
   try{
     const r=await api('save',{version,content});
     version=r.version;historyList.unshift({id:version,created:r.created});
-    dirty=mutation!==at;clearTimeout(timer);
+    dirty=mutation!==at;save.classList.toggle('unsaved',dirty);clearTimeout(timer);
     if(dirty)draft();else try{sessionStorage.removeItem('maree-v2-draft')}catch{}
     notify(dirty?'Hay cambios nuevos por guardar.':'Sitio actualizado. Versión '+version+'.');
     channel?.postMessage('site');
@@ -120,11 +124,7 @@ function gallery(parent,item,single=''){
 function editor(posts){
   const list=posts?content.posts:content.projects;
   const tools=element('div','tools');
-  tools.append(action(posts?'Nueva publicación':'Nuevo proyecto',()=>{
-    list.unshift(posts?{title:'Nueva entrada',body:'',category:'Estudio',images:[],published:false,date:new Date().toISOString()}:
-      {title:'Nuevo proyecto',category:'',description:'',images:[],detail:''});
-    changed();show(tab);
-  }));
+  tools.append(action(posts?'Nueva publicación':'Nuevo proyecto',()=>newEntry(tab)));
   function move(from,to){
     if(to<0||to>=list.length||from===to)return;
     list.splice(to,0,...list.splice(from,1));changed();show(tab);
@@ -155,44 +155,279 @@ function editor(posts){
     gallery(card,p);
   });
 }
-let selectedTicket,searchTerm='';
-function inbox(){
-  const tools=element('div','tools ticket-tools');
-  const search=element('input','',tools);
-  search.type='search';search.placeholder='Buscar por nombre, correo, servicio o número';
-  search.setAttribute('aria-label','Buscar tickets');search.value=searchTerm;
-  const sel=element('select','',tools);sel.setAttribute('aria-label','Filtrar por estado');
-  sel.add(new Option('Todos los estados',''));stages.forEach(s=>sel.add(new Option(s,s)));sel.value=filter;
-  tools.append(action('Actualizar',async()=>{messages=await api('inquiries');show(1)}));
-  const board=element('div','tickets'),rows=element('div','ticket-list',board),detail=element('article','ticket-detail',board);
-  function draw(){
-    rows.replaceChildren();detail.replaceChildren();
-    const list=messages.filter(m=>(!filter||filter===m.status)&&
-      [m.info.name,m.info.service,m.info.email,m.info.phone,'#'+m.id].join(' ').toLowerCase().includes(searchTerm.trim().toLowerCase()));
-    element('small','',rows).textContent=list.length+' de '+messages.length+' tickets';
-    if(!list.length){detail.textContent='No hay tickets en esta vista.';return}
-    const current=list.find(m=>m.id===selectedTicket)||list[0];
-    selectedTicket=current.id;
-    for(const m of list){
-      const btn=action('',()=>{selectedTicket=m.id;draw()});
-      btn.setAttribute('aria-pressed',String(m===current));
-      element('small','',btn).textContent='#'+m.id.slice(0,8).toUpperCase()+' · '+formatDate(m.created);
-      element('strong','',btn).textContent=m.info.name;
-      element('span','',btn).textContent=m.info.service||m.info.type;
-      element('em','',btn).textContent=m.status;
-      rows.append(btn);
-    }
-    ticket(current,detail);
-  }
-  search.oninput=()=>{searchTerm=search.value;draw()};
-  sel.onchange=()=>{filter=sel.value;draw()};
-  draw();
+const paths={
+  home:'M3 10 12 3 21 10V21H15V14H9V21H3Z',
+  mail:'M3 5H21V19H3ZM3 6L12 13L21 6',
+  folder:'M2 6Q2 4 4 4H9L11 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18ZM2 10H22',
+  book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',
+  grid:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
+  plus:'M12 4V20M4 12H20',write:'M15 5L19 9M4 20L9 19L21 7L17 3L5 15ZM13 21H21',
+  image:'M3 3H21V21H3ZM3 16L9 10L15 16L18 13L21 16M15 7H16V8H15Z',
+  arrow:'M5 19L19 5M5 5H19V19',right:'M5 12H19M13 6L19 12L13 18',
+  list:'M3 5H21V19H3ZM3 10H21M3 14.5H21M9 5V19',
+  board:'M3 4H8V19H3ZM10.5 4H15.5V13H10.5ZM18 4H23V16H18Z',
+  search:'M18 10.5A7.5 7.5 0 1 1 3 10.5A7.5 7.5 0 0 1 18 10.5M16 16L21 21',
+  sort:'M7 20V4L3 8M7 4L11 8M17 4V20L21 16M17 20L13 16',
+  refresh:'M20 10A8 8 0 1 0 19 16M20 4V10H14',
+  close:'M5 5L19 19M19 5L5 19',back:'M15 5L8 12L15 19',next:'M9 5L16 12L9 19',
+  link:'M9 15L15 9M10 7L12 5A5 5 0 0 1 19 12L17 14M14 17L12 19A5 5 0 0 1 5 12L7 10',
+  calendar:'M4 5H20V21H4ZM8 3V7M16 3V7M4 10H20',
+  down:'M6 9L12 15L18 9',clock:'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L15 14'
+};
+const icon=name=>'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+function control(name,label,fn,withText=false){
+  const b=action('',fn);
+  b.innerHTML=icon(name)+(withText?'<span>'+esc(label)+'</span>':'');
+  b.title=label;b.setAttribute('aria-label',label);
+  b.className=withText?'named':'glyph';
+  return b;
 }
-function ticket(m,card){
+const topbar=$('header'), navigation=$('#tabs');
+save.textContent='Guardar sitio';save.title='Publicar los cambios de contenido del sitio';
+topbar.insertBefore(navigation,topbar.querySelector('.text'));
+navigation.setAttribute('role','navigation');
+navigation.setAttribute('aria-label','Estudio');
+const cover=element('div','desk-cover',$('main'));
+cover.append($('main>.label'),$('h1'));
+$('main').prepend(cover);
+const day=new Intl.DateTimeFormat('es',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
+const more=element('dialog','section-menu',document.body);
+more.setAttribute('aria-label','Personalizar el sitio');
+more.onclick=e=>{if(e.target===more)more.close()};
+function sectionsMenu(){
+  more.replaceChildren();
+  more.append(control('close','Cerrar',()=>more.close()));
+  element('h2','',more).textContent='Editar el sitio';
+  for(const [group,items] of [['Contenido',[4,8,6,7,12]],['Diseño',[9,10,11,5]]]){
+    const column=element('div','section-links',more);
+    element('small','',column).textContent=group;
+    for(const i of items){
+      const btn=action(tabs[i],()=>{more.close();navigate(i)});
+      btn.insertAdjacentHTML('beforeend',icon('arrow'));column.append(btn);
+    }
+  }
+  more.showModal();
+}
+async function navigate(i){
+  if(i<=1)messages=await api('inquiries');
+  show(i);window.scrollTo(0,0);
+}
+function newEntry(i){
+  const list=i===2?content.projects:content.posts;
+  list.unshift(i===2?{title:'Nuevo proyecto',category:'',description:'',images:[],detail:''}:
+    {title:'Nueva entrada',body:'',category:'Estudio',images:[],published:false,date:new Date().toISOString()});
+  changed();show(i);
+  const input=panel.querySelector('article input');
+  input?.focus();input?.select();
+}
+function renderNav(index){
+  cover.querySelector('.label').textContent=index?'Estudio  /  '+(index===1?'Asesorías':'Edición'):day;
+  document.body.dataset.section=index;
+  for(const [i,symbol] of ['home','mail','folder','book'].entries()){
+    const b=control(symbol,i===0?'Inicio':tabs[i],()=>navigate(i),true);
+    b.setAttribute('aria-pressed',String(i===index));
+    navigation.append(b);
+  }
+  const extra=control('grid','Editar sitio',sectionsMenu,true);
+  extra.setAttribute('aria-haspopup','dialog');
+  extra.setAttribute('aria-pressed',String(index>3));
+  navigation.append(extra);
+}
+function quickActions(parent){
+  const section=element('aside','shortcuts',parent);
+  element('h2','',section).textContent='Acciones rápidas';
+  for(const [symbol,label,fn] of [
+    ['plus','Nuevo proyecto',()=>newEntry(2)],['write','Escribir en el diario',()=>newEntry(3)],
+    ['image','Organizar fotos',()=>navigate(12)],['clock','Ver historial',()=>navigate(5)]
+  ])section.append(control(symbol,label,fn,true));
+  const palette=content.palettes[0];
+  if(palette){
+    const p=action('',()=>navigate(6));p.className='studio-palette';
+    element('small','',p).textContent='Paletas';
+    const strip=element('span','palette-strip',p);
+    for(const [i,color] of palette.colors.entries()){
+      const swatch=element('span','',strip);swatch.style.backgroundColor=color;swatch.title=palette.names[i];
+    }
+    element('span','',p).textContent=palette.name;
+    p.insertAdjacentHTML('beforeend',icon('arrow'));section.append(p);
+  }
+}
+function visualLinks(){
+  const links=element('div','collections');
+  for(const [i,src,count] of [[2,'costa',content.projects.length],[3,'estudio',content.posts.length],[8,'cocina',content.services.length]]){
+    const b=action('',()=>navigate(i));links.append(b);
+    const frame=element('span','photo-crop',b);
+    const img=element('img','',frame);
+    const cover=i===2?content.projects[0]?.images[0]:i===3?content.posts[0]?.images[0]:content.serviceImage;
+    const fallback='assets/'+src+'.webp';
+    img.onerror=()=>{img.onerror=null;img.src=fallback};
+    img.src=cover||fallback;img.alt='';
+    element('span','',b).textContent=tabs[i];element('small','',b).textContent=count;
+    b.insertAdjacentHTML('beforeend',icon('arrow'));
+  }
+}
+let searchTerm='',layout='list',order='recent',redrawTickets;
+const drawer=element('dialog','ticket-sheet',document.body);
+drawer.setAttribute('aria-labelledby','ticket-heading');
+const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const shortDate=new Intl.DateTimeFormat('es',{day:'2-digit',month:'short',year:'numeric'});
+const number=m=>'#'+m.id.slice(0,8).toUpperCase();
+const service=m=>m.info.service||m.info.type||'Asesoría';
+function matches(m,f){
+  return !f||(f==='active'?stages.slice(1,4).includes(m.status):m.status===f);
+}
+function tag(parent,status){
+  const badge=element('span','status-tag',parent);
+  badge.dataset.tone=stages.indexOf(status);badge.textContent=status;
+}
+function inbox(parent){
+  const space=element('section','database',parent);
+  const head=element('div','db-head',space);
+  element('h2','',head).textContent=tab?'Solicitudes':'Tickets de asesoría';
+  const views=element('div','views',head);
+  const listView=control('list','Tabla',()=>switchView('list'),true);
+  const boardView=control('board','Tablero',()=>switchView('board'),true);
+  views.append(listView,boardView);
+  const bar=element('div','db-toolbar',space);
+  const filters=element('div','ticket-filters',bar);
+  const tools=element('div','db-controls',bar);
+  const search=element('input','find-ticket',space);
+  search.type='search';search.placeholder='Buscar por cliente, correo, servicio o número de ticket';
+  search.setAttribute('aria-label','Buscar tickets');search.value=searchTerm;search.hidden=!searchTerm;
+  const find=control('search','Buscar tickets',()=>{
+    search.hidden=!search.hidden;
+    if(search.hidden){searchTerm=search.value='';draw()}else search.focus();
+    find.setAttribute('aria-expanded',String(!search.hidden));
+  });
+  find.setAttribute('aria-expanded',String(!search.hidden));
+  search.oninput=()=>{searchTerm=search.value;draw()};
+  search.onkeydown=e=>{if(e.key==='Escape'){find.click();find.focus()}};
+  const sort=element('label','ticket-sort',tools);
+  sort.innerHTML=icon('sort');sort.title='Ordenar tickets';
+  const selector=element('select','',sort);selector.setAttribute('aria-label','Ordenar tickets');
+  for(const [id,text] of [['recent','Más recientes'],['old','Más antiguos'],['name','Nombre de cliente'],['stage','Estado']])selector.add(new Option(text,id));
+  selector.value=order;
+  selector.onchange=()=>{order=selector.value;draw()};
+  const refresh=control('refresh','Actualizar tickets',async()=>{
+    refresh.disabled=true;
+    try{messages=await api('inquiries');draw();notify('Bandeja actualizada.')}finally{refresh.disabled=false}
+  });
+  tools.append(find,refresh);
+  const result=element('div','ticket-result',space);
+  const bottom=element('div','db-bottom',space);
+  const total=element('span','',bottom);total.setAttribute('role','status');
+  if(tab===0)bottom.append(control('right','Ver todos los tickets',async()=>{filter=searchTerm='';await navigate(1)},true));
+  else if(messages.length)bottom.append(control('link','Copiar enlace de asesoría',copyLink,true));
+  const options=[['','Todos'],[stages[0],'Pendientes'],['active','En curso'],[stages[4],'Finalizados']];
+  if(tab)options.splice(2,1,...stages.slice(1,4).map(s=>[s,s]));
+  if(!options.some(([value])=>filter===value))filter='';
+  const buttons=options.map(([key,name])=>{
+    const b=action(name,()=>{filter=key;draw()});filters.append(b);
+    return [key,b,element('span','',b)];
+  });
+  function switchView(mode){
+    layout=mode;draw();result.scrollLeft=0;
+  }
+  function draw(){
+    for(const [key,b,count] of buttons){
+      count.textContent=messages.filter(m=>matches(m,key)).length;
+      b.setAttribute('aria-pressed',String(key===filter));
+    }
+    listView.setAttribute('aria-pressed',String(layout==='list'));
+    boardView.setAttribute('aria-pressed',String(layout==='board'));
+    result.replaceChildren();
+    const query=fold(searchTerm.trim());
+    const rows=messages.filter(m=>matches(m,filter)&&fold([m.info.name,m.info.service,m.info.email,m.info.phone,m.info.type,m.info.location,number(m),m.id].join(' ')).includes(query));
+    rows.sort((a,b)=>order==='name'?a.info.name.localeCompare(b.info.name,'es'):order==='stage'?stages.indexOf(a.status)-stages.indexOf(b.status):order==='old'?a.created.localeCompare(b.created):b.created.localeCompare(a.created));
+    const visible=tab||layout==='board'?rows:rows.slice(0,6);
+    total.textContent=(visible.length<rows.length?visible.length+' de ':'')+rows.length+(rows.length===1?' ticket':' tickets');
+    if(!rows.length){
+      const empty=element('div','empty-inbox',result);
+      empty.innerHTML=icon(messages.length?'search':'mail');
+      element('strong','',empty).textContent=messages.length?'Sin coincidencias':'Tu bandeja está al día';
+      element('p','',empty).textContent=messages.length?'Probá con otro nombre o estado.':'Las nuevas solicitudes de asesoría aparecerán aquí.';
+      empty.append(messages.length?action('Limpiar filtros',()=>{filter=search.value=searchTerm='';draw()}):control('link','Copiar enlace de asesoría',copyLink,true));
+      return;
+    }
+    if(layout==='board'){
+      const board=element('div','kanban',result);
+      for(const stage of stages){
+        const group=visible.filter(m=>m.status===stage);
+        if(!group.length)continue;
+        const lane=element('div','lane',board);tag(lane,stage);
+        element('small','',lane).textContent=group.length;
+        for(const m of group){
+          const b=action('',()=>openTicket(m,rows));lane.append(b);
+          element('strong','',b).textContent=m.info.name;
+          element('span','',b).textContent=service(m);
+          element('small','',b).textContent=number(m)+' · '+formatDate(m.created);
+        }
+      }
+    }else{
+      const table=element('table','ledger',result);
+      table.setAttribute('aria-label','Tickets de asesoría');
+      const header=table.createTHead().insertRow();
+      const titles=['Estado','Cliente','Servicio','Fecha','Ticket',''];
+      for(const title of titles)element('th','',header).textContent=title;
+      const body=table.createTBody();
+      visible.forEach((m,i)=>{
+        const tr=body.insertRow();tr.style.setProperty('--row',Math.min(i,7));
+        tag(tr.insertCell(),m.status);
+        const open=action(m.info.name,()=>openTicket(m,rows));
+        open.setAttribute('aria-label','Abrir ticket '+number(m)+' de '+m.info.name);
+        const client=tr.insertCell();client.append(open);
+        element('span','mobile-service',client).textContent=service(m);
+        tr.insertCell().textContent=service(m);
+        tr.insertCell().textContent=shortDate.format(new Date(m.created)).replaceAll(' de ',' ');tr.insertCell().textContent=number(m);
+        tr.insertCell().innerHTML=icon('next');tr.onclick=e=>{if(!e.target.closest('button'))open.click()};
+      });
+    }
+  }
+  redrawTickets=draw;draw();
+}
+async function copyLink(){
+  const url=new URL('contacto.html',location.href).href;
+  try{await navigator.clipboard.writeText(url);notify('Enlace de asesoría copiado.')}
+  catch{window.prompt('Copiá el enlace de asesoría',url)}
+}
+function releasePhotos(){
+  drawer.querySelectorAll('img[src^="blob:"]').forEach(img=>URL.revokeObjectURL(img.src));
+}
+drawer.onclose=()=>{releasePhotos();drawer.replaceChildren()};
+function openTicket(m,rows){
+  releasePhotos();drawer.replaceChildren();
+  const index=rows.indexOf(m);
+  const strip=element('div','sheet-bar',drawer);
+  const card=element('article','ticket-detail',drawer);
+  const changed=()=>Array.from(card.querySelectorAll('textarea,select')).some(el=>el.value!==el.dataset.initial);
+  const safe=()=>!strip.inert&&(!changed()||confirm('¿Descartar los cambios de este ticket?'));
+  const close=control('close','Cerrar ticket',()=>{if(safe())drawer.close()});
+  const prev=control('back','Ticket anterior',()=>{if(safe())openTicket(rows[index-1],rows)});
+  const next=control('next','Ticket siguiente',()=>{if(safe())openTicket(rows[index+1],rows)});
+  prev.disabled=!index;next.disabled=index===rows.length-1;
+  strip.append(close);
+  element('small','',strip).textContent=number(m)+'  /  '+formatDate(m.created);
+  strip.append(prev,next);
+  drawer.oncancel=e=>{if(!safe())e.preventDefault()};
+  drawer.onclick=e=>{if(e.target===drawer&&safe())drawer.close()};
+  ticket(m,card,strip);
+  for(const field of card.querySelectorAll('textarea,select'))field.dataset.initial=field.value;
+  if(!drawer.open)drawer.showModal();
+  drawer.scrollTop=0;close.focus({preventScroll:true});
+}
+
+function ticket(m,card,strip){
     const info=m.info;
-    element('small','',card).textContent='#'+m.id.slice(0,8).toUpperCase()+' · '+formatDate(m.created)+' · '+m.status;
-    element('h3','',card).textContent=info.name;
-    element('p','',card).textContent=[info.service,info.phone,info.email,info.type,info.location,info.style,info.budget?'$ '+info.budget+' IC':''].filter(Boolean).join(' · ')+'\n\n'+info.message;
+    tag(card,m.status);
+    const heading=element('h2','',card);heading.textContent=info.name;heading.id='ticket-heading';
+    const meta=element('dl','metadata',card);
+    for(const [label,value] of [['Servicio',info.service],['Propiedad',[info.type,info.location].filter(Boolean).join(' · ')],['Estilo',info.style],['Presupuesto',info.budget?'$ '+info.budget+' IC':''],['Teléfono IC',info.phone],['Correo',info.email]]){
+      if(!value)continue;
+      element('dt','',meta).textContent=label;
+      element('dd','',meta).textContent=value;
+    }
+    element('h3','',card).textContent='Solicitud';
+    element('p','message',card).textContent=info.message;
     const photos=element('div','media',card);
     for(const id of info.photos){
       const a=element('a','',photos);a.href='api/media/'+id;a.target='_blank';a.rel='noopener';
@@ -209,13 +444,18 @@ function ticket(m,card){
     const quote=element('textarea','',label);quote.value=m.quote;quote.maxLength=2000;
     const publicLabel=element('label','',card);publicLabel.textContent='Respuesta visible en Mis tickets';
     const reply=element('textarea','',publicLabel);reply.maxLength=2000;reply.placeholder='Escribí una respuesta o dejá este campo vacío';
+    const feedback=element('output','sheet-error',card);feedback.setAttribute('role','alert');
     const actions=element('div','tools',card);
     const update=action('Guardar ticket',async()=>{
-      update.disabled=true;
+      update.disabled=true;strip.inert=true;card.inert=true;
       try{
-      const next={id:m.id,status:state.value,quote:quote.value,reply:reply.value};
-      await api('inquiries',next,'PATCH');messages=await api('inquiries');show(1);notify('Ticket actualizado.');
-      }finally{update.disabled=false}
+        const next={id:m.id,status:state.value,quote:quote.value,reply:reply.value};
+        await api('inquiries',next,'PATCH');
+        drawer.close();
+        try{messages=await api('inquiries');redrawTickets();notify('Ticket actualizado.')}
+        catch{notify('Ticket guardado. Actualizá la bandeja para ver los cambios.',true)}
+      }catch(error){feedback.textContent=error.message}
+      finally{update.disabled=false;strip.inert=false;card.inert=false}
     });
     actions.append(update);
     if(info.email){
@@ -306,24 +546,15 @@ function show(index){
   for(const key of ['popupImage','serviceImage'])content[key]??=defaults[key];
   $('h1').textContent=index?tabs[index]:'Mi estudio';
   for(const k of ['palettes','tips','services','paletteImage'])content[k]??=structuredClone(defaults[k]);
-  tab=index;panel.replaceChildren();$('#tabs').replaceChildren();
-  for(const i of [0,1,2,12,3,8,6,7,4,9,10,11,5]){
-    const name=tabs[i];
-    const b=action(name,async()=>{if(i===1)messages=await api('inquiries');show(i)});
-    b.setAttribute('aria-pressed',String(i===tab));$('#tabs').append(b);
+  const was=tab;tab=index;panel.replaceChildren();navigation.replaceChildren();
+  renderNav(index);
+  if(was!==index&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    panel.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:270,easing:'ease-out'});
   }
   if(tab===0){
-    const stats=element('div','stats');
-    for(const [name,n,to] of [['Pendientes',messages.filter(m=>m.status===stages[0]).length,1],['Tickets',messages.length,1],['Proyectos',content.projects.length,2],['Entradas',content.posts.length,3]]){
-      const b=action(name,()=>{filter=name==='Pendientes'?stages[0]:'';show(to)});
-      b.innerHTML='<b>'+n+'</b>'+esc(name);stats.append(b);
-    }
-    const shortcuts=element('div','tools');
-    for(const [name,to] of [['Organizar fotos',12],['Editar textos',9],['Añadir secciones',10]])shortcuts.append(action(name,()=>show(to)));
-    element('h2').textContent='Últimos tickets';
-    if(!messages.length)element('p').textContent='Cuando recibas una solicitud aparecerá acá.';
-    messages.slice(0,5).forEach(m=>element('article').append(action('#'+m.id.slice(0,8).toUpperCase()+' · '+m.info.name+' · '+(m.info.service||m.info.type)+' · '+m.status,()=>{selectedTicket=m.id;filter=searchTerm='';show(1)})));
-  }else if(tab===1)inbox();
+    const desk=element('div','workspace');
+    quickActions(desk);inbox(desk);visualLinks();
+  }else if(tab===1)inbox(panel);
   else if(tab===2||tab===3)editor(tab===3);
   else if(tab===4){
     const card=element('article'),fields=element('div','fields',card);
