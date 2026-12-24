@@ -532,3 +532,15 @@ footer span{width:100%}
   .access-content{padding:42px 24px 32px}
   #access-heading{font-size:38px;margin-bottom:15px}
 }
+
+/* Both entry points stay visible, including on the owner's device. */
+#accountBody .account-tabs{display:grid;grid-template-columns:1fr 1fr;background:#eeeee7;border-radius:8px;padding:4px;gap:4px}
+#accountBody .account-tabs button[data-view]{font:500 14px/1.3 'DM Sans',sans-serif;text-decoration:none;border-radius:6px;min-height:42px;padding:6px 3px;color:#445745;transition:background .18s,color .18s}
+#accountBody .account-tabs button:hover{background:#e1e5dc}
+#accountBody .account-tabs button[aria-pressed=true]{background:white;color:#243929;box-shadow:0 1px 4px #29352720}
+#accountBody .account-tabs button:focus-visible{outline:2px solid #536e5a;outline-offset:1px}
+#studio-access[data-view=register] .access-content{padding-block:30px}
+#studio-access[data-view=register] #accountBody,#studio-access[data-view=register] form{gap:12px}
+#studio-access[data-view=register] #access-heading{margin-bottom:14px}
+#studio-access[data-view=register] .access-content>img{margin-bottom:6px}
+@media(max-width:700px){#accountBody input{font-size:16px}}
