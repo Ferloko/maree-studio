@@ -498,8 +498,6 @@ footer span{width:100%}
 #accountBody p{margin:0 auto;white-space:pre-wrap;line-height:1.5}
 #accountBody [data-view]:not(.btn),#accountBody a:not(.btn){font-size:14px;text-decoration:underline;text-underline-offset:4px}
 #accountBody h3{font:32px var(--serif);margin:12px 0 0}
-#mine details{padding:15px 0;border-top:1px solid #ccc;text-align:left;line-height:1.6}
-#mine details p{margin:12px 0}
 #studio-access output{display:block;color:#923c28;margin-top:12px}
 .site [hidden]{display:none!important}
 
@@ -544,3 +542,39 @@ footer span{width:100%}
 #studio-access[data-view=register] #access-heading{margin-bottom:14px}
 #studio-access[data-view=register] .access-content>img{margin-bottom:6px}
 @media(max-width:700px){#accountBody input{font-size:16px}}
+
+/* Resumen de cuenta */
+#studio-access[data-view=home] .access-content{text-align:left;padding:46px clamp(22px,4vw,54px) 36px}
+#studio-access[data-view=home] .access-content>img{display:none}
+#studio-access[data-view=home] #access-heading{font-size:42px;text-align:left}
+#studio-access[data-view=home] #accountBody{gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.profile-line,.my-heading{display:flex;align-items:center;gap:13px}
+.profile-line>div{display:grid;min-width:0;line-height:1.55}
+.profile-line>div span{font-size:14px;color:#686e64}
+.profile-line strong{font-weight:600}
+.initials{border-radius:50%;width:48px;height:48px;flex:none;display:grid;place-items:center;color:#375346;background:#e4ebe2;font-size:16px}
+.account-more{width:38px;height:38px;margin-left:auto;border-radius:8px;letter-spacing:2px;flex:none;font-size:13px}
+.account-more:hover,.account-more[aria-expanded=true]{background:#ebece5}
+#account-options{display:flex;flex-wrap:wrap;gap:12px 18px;padding:14px;background:#f1f1eb;border-radius:8px}
+#account-options [data-view=logout]{color:#934b38}
+.my-heading{margin-top:16px;gap:10px}
+#accountBody .my-heading h3{font:600 18px 'DM Sans',sans-serif;letter-spacing:-.02em;margin:0}
+.my-heading span:not(:empty){display:grid;place-items:center;border-radius:50%;background:#eeece4;font-size:12px;min-width:23px;height:23px}
+#mine{font-size:14px;color:#62675e;max-height:37dvh;overflow:auto;scrollbar-width:thin}
+.site #accountBody #mine a.ticket-link{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:5px 11px;text-decoration:none;border-top:1px solid #e0dfd7;padding:18px 4px;font-size:16px;color:#2f3930;transition:background .2s}
+.site #accountBody #mine a.ticket-link:hover{background:#f0f1eb}
+.ticket-title{font-weight:500;line-height:1.35}
+.ticket-link small{font-size:13px;color:#696e64;grid-column:1}
+.ticket-link .ticket-badge,.ticket-link svg{grid-row:1/3;grid-column:2}
+.ticket-link svg{grid-column:3}
+.ticket-badge{font:500 12px/1.45 'DM Sans',sans-serif;display:inline-flex;align-items:center;gap:7px;background:#e3ecdf;color:#395844;border-radius:18px;padding:4px 10px;white-space:nowrap}
+.ticket-badge:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.72}
+.ticket-badge[data-state="Pendiente"]{color:#8a5727;background:#f6ebd9}
+.ticket-badge[data-state="En revisión"]{color:#365876;background:#e1edf5}
+.ticket-badge[data-state="En desarrollo"]{color:#684b77;background:#eee6f2}
+.ticket-badge[data-state="Finalizado"]{color:#54594f;background:#e9ebe6}
+@media(max-width:460px){
+ .site #accountBody #mine a.ticket-link{grid-template-columns:minmax(0,1fr) 16px}
+ .ticket-link .ticket-badge{grid-row:3;grid-column:1;justify-self:start}
+ .ticket-link svg{grid-column:2;grid-row:1/4}
+}

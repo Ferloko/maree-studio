@@ -1,0 +1,281 @@
+import * as data from './maree-data.js';
+const {api,stages,formatDate}=data;
+const $=id=>document.getElementById(id);
+const id=new URLSearchParams(location.search).get('id')||'';
+const valid=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/.test(value);
+const path='tickets/'+id;
+const urlFor=id=>'ticket.html?id='+encodeURIComponent(id);
+const login='index.html?cuenta=1&ticket='+encodeURIComponent(id);
+const media=new Map(),queue=[];
+let ticket,lastMessage=0,lastEvent=0,refreshing,activePhoto=0,busy=false,stopped=false;
+let savedStatus,savedNotes;
+function node(parent,tag,cls,text){
+  const el=document.createElement(tag);
+  if(cls)el.className=cls;
+  if(text!=null)el.textContent=text;
+  parent.append(el);
+  return el;
+}
+function warn(text){$('notice').textContent=text}
+function failure(message,signIn=false){
+  stopped=true;
+  $('workspace').hidden=true;$('copy').hidden=true;$('siblings').hidden=true;
+  if($('viewer').open)$('viewer').close();
+  $('waiting').hidden=false;$('waiting').textContent=message;
+  node($('waiting'),'a','',signIn?'Iniciar sesión':'Volver a mi cuenta').href=signIn?login:'index.html?cuenta=1';
+}
+function timestamp(date){
+  return new Date(date).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+}
+function status(value){
+  $('badge').textContent=value;
+  $('badge').dataset.state=value;
+}
+function build(t){
+  ticket=t;
+  $('waiting').hidden=true;$('workspace').hidden=false;$('copy').hidden=false;
+  const info=t.info;
+  $('number').textContent='#'+id.slice(0,8).toUpperCase();
+  $('service').textContent=info.service||info.type||'Asesoría';
+  document.title=$('service').textContent+' · '+$('number').textContent+' | Mareé';
+  $('properties').open=matchMedia('(min-width:741px)').matches;
+  for(const [label,value] of [['Cliente',info.name],['Fecha',formatDate(t.created)],['Espacio',info.type],['Ubicación',info.location],['Estilo',info.style],['Presupuesto',info.budget&&'$ '+info.budget+' IC'],['Teléfono IC',info.phone],['Correo',info.email]]){
+    if(!value)continue;
+    node($('metadata'),'dt','',label);
+    const dd=node($('metadata'),'dd');
+    if(label==='Correo'&&t.admin)node(dd,'a','',value).href='mailto:'+value;
+    else dd.textContent=value;
+  }
+  if(t.admin){
+    $('back').href='admin.html#tickets';$('back').querySelector('span').textContent='Tickets';
+    $('management').hidden=false;
+    for(const stage of stages)$('status').add(new Option(stage,stage));
+    $('draft').placeholder=info.internal?'Escribí una nota interna…':'Escribí un mensaje para '+info.name+'…';
+    if(info.internal)node($('metadata'),'dt','','Solo visible para el estudio');
+    let order;
+    try{order=JSON.parse(sessionStorage.getItem('maree-ticket-order'))}catch{}
+    if(Array.isArray(order)&&order.includes(id)){
+      for(const offset of [-1,1]){
+        const other=order[order.indexOf(id)+offset];
+        if(!valid(other))continue;
+        $('siblings').hidden=false;
+        const link=node($('siblings'),'a','',offset<0?'‹':'›');
+        link.href=urlFor(other);link.setAttribute('aria-label',offset<0?'Ticket anterior':'Ticket siguiente');
+      }
+    }
+  }
+  entry({author:info.internal?'studio':'client',body:info.message,photos:info.photos,created:t.created});
+}
+function entry(item){
+  const studio=item.author==='studio';
+  const name=studio?'Astrid · Mareé Studio':ticket.info.name;
+  const el=node($('flow'),'article','entry '+item.author);
+  const avatar=node(el,'span','avatar');
+  avatar.setAttribute('aria-hidden','true');
+  if(studio)node(avatar,'img').src='assets/concha.svg';
+  else avatar.textContent=name.split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase();
+  const main=node(el,'div'),line=node(main,'div','byline');
+  node(line,'strong','',name);
+  node(line,'time','',timestamp(item.created)).dateTime=item.created;
+  if(item.body)node(main,'p','',item.body);
+  if(item.photos?.length){
+    const grid=node(main,'div','gallery');
+    for(const ref of item.photos){
+      if(!media.has(ref)){
+        media.set(ref,{index:media.size,buttons:[]});
+        tile($('album'),ref);
+        loadPhoto(ref);
+      }
+      tile(grid,ref);
+    }
+    $('count').textContent=media.size;
+  }
+}
+function tile(grid,ref){
+  const photo=media.get(ref),button=node(grid,'button','photo');
+  button.type='button';button.setAttribute('aria-label','Ampliar foto '+(photo.index+1));
+  photo.buttons.push(button);
+  button.onclick=()=>photo.url?view(photo.index):loadPhoto(ref);
+  if(photo.url)paint(button,photo);
+}
+function paint(button,photo){
+  button.replaceChildren();
+  const img=node(button,'img');
+  img.alt='Foto '+(photo.index+1);img.src=photo.url;
+}
+async function loadPhoto(ref){
+  const photo=media.get(ref);
+  if(photo.loading)return;
+  photo.loading=true;
+  try{
+    const result=await fetch('api/'+path+'/photos/'+ref,{headers:data.unlockHeaders?.()||{},cache:'no-store'});
+    if(!result.ok||!result.headers.get('content-type')?.startsWith('image/'))throw Error();
+    const blob=await result.blob();
+    photo.url=URL.createObjectURL(blob);photo.ext=blob.type.split('/')[1];
+    for(const button of photo.buttons)paint(button,photo);
+    if($('viewer').open&&photo.index===activePhoto)view(activePhoto);
+  }catch{
+    for(const button of photo.buttons)button.textContent='Reintentar';
+  }finally{photo.loading=false}
+}
+function view(index){
+  activePhoto=(index+media.size)%media.size;
+  const photo=[...media.values()][activePhoto];
+  if(!photo.url){warn('Esta foto aún no está disponible.');return}
+  $('viewer').querySelector('img').src=photo.url;
+  $('position').textContent=(activePhoto+1)+' / '+media.size;
+  $('download').href=photo.url;
+  $('download').download='Maree-'+id.slice(0,8)+'-'+(activePhoto+1)+'.'+photo.ext;
+  $('prev').hidden=$('next').hidden=media.size<2;
+  if(!$('viewer').open)$('viewer').showModal();
+}
+$('prev').onclick=()=>view(activePhoto-1);
+$('next').onclick=()=>view(activePhoto+1);
+$('close').onclick=()=>$('viewer').close();
+$('viewer').onkeydown=e=>{
+  if(e.key==='ArrowLeft')view(activePhoto-1);
+  if(e.key==='ArrowRight')view(activePhoto+1);
+};
+function switchView(photos){
+  $('chat').setAttribute('aria-pressed',String(!photos));
+  $('photos').setAttribute('aria-pressed',String(photos));
+  $('album').hidden=!photos;$('flow').hidden=$('composer').hidden=photos;
+}
+$('photos').onclick=()=>switchView(true);
+$('chat').onclick=()=>switchView(false);
+function bottom(){
+  $('flow').scrollTop=$('flow').scrollHeight;
+  $('unread').hidden=true;
+}
+$('unread').onclick=()=>{switchView(false);bottom()};
+function atEnd(){
+  const log=$('flow');
+  return !log.hidden&&log.scrollHeight-log.scrollTop-log.clientHeight<65;
+}
+$('flow').onscroll=()=>{if(atEnd())$('unread').hidden=true};
+function appendUpdates(t){
+  const first=!ticket;
+  const follow=first||atEnd();
+  if(first)build(t);
+  if(t.admin!==ticket.admin){location.reload();return}
+  status(t.status);
+  if(t.admin&&(first||!modified())){
+    $('status').value=savedStatus=t.status;
+    $('notes').value=savedNotes=t.quote;
+  }
+  const combined=[...t.messages,...t.events.map(e=>({...e,author:'studio',event:true}))];
+  combined.sort((a,b)=>a.created.localeCompare(b.created));
+  for(const item of combined){
+    if(item.event){
+      lastEvent=Math.max(lastEvent,item.id);
+      if(item.body.startsWith('Estado · ')){
+        const [state,...text]=item.body.split('\n');
+        node($('flow'),'div','update',state+'  ·  '+timestamp(item.created));
+        if(!text.length)continue;
+        item.body=text.join('\n');
+      }
+    }else lastMessage=Math.max(lastMessage,item.id);
+    entry(item);
+  }
+  if(follow)bottom();
+  else if(combined.length)$('unread').hidden=false;
+}
+async function refresh(){
+  if(stopped)return;
+  if(refreshing)return refreshing;
+  $('reload').disabled=true;
+  refreshing=(async()=>{
+    try{
+      const t=await api(path+'?after='+lastMessage+'&event='+lastEvent);
+      appendUpdates(t);
+      if($('notice').dataset.offline){delete $('notice').dataset.offline;warn('')}
+    }catch(err){
+      const signIn=err.message.includes('Iniciá sesión');
+      if(!ticket||signIn||err.message==='Asesoría no disponible.')failure(err.message,signIn);
+      else{$('notice').dataset.offline='yes';warn('No se pudo actualizar. Volveremos a intentar.')}
+    }finally{$('reload').disabled=false;refreshing=null}
+  })();
+  return refreshing;
+}
+$('reload').onclick=refresh;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+setInterval(()=>{if(!document.hidden&&!stopped)refresh()},12000);
+window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+$('copy').onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(new URL(urlFor(id),location.href).href);
+    $('copy').querySelector('span').textContent='Enlace copiado';
+    warn(ticket.info.internal?'Enlace copiado. Solo puede abrirlo el estudio.':'Enlace copiado. Solo pueden abrirlo el cliente y el estudio.');
+    setTimeout(()=>{if($('notice').textContent.startsWith('Enlace copiado.'))warn('');$('copy').querySelector('span').textContent='Copiar enlace'},3000);
+  }catch{window.prompt('Copiá este enlace',location.href)}
+};
+function modified(){
+  return ticket?.admin&&($('status').value!==savedStatus||$('notes').value!==savedNotes);
+}
+$('management').onsubmit=async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,output=form.querySelector('output');
+  if(refreshing)await refreshing;
+  if(stopped)return;
+  form.inert=true;output.textContent='Guardando…';
+  try{
+    const change={id,status:$('status').value,quote:$('notes').value,before:savedStatus,previousQuote:savedNotes};
+    await api('inquiries',change,'PATCH');
+    savedStatus=change.status;savedNotes=change.quote;status(savedStatus);
+    output.textContent='Cambios guardados.';
+    await refresh();
+  }catch(err){output.textContent=err.message}
+  finally{form.inert=false}
+};
+function updateSend(){
+  $('send').disabled=busy||(!queue.length&&!$('draft').value.trim());
+}
+function previews(){
+  $('queue').replaceChildren();
+  queue.forEach((item,i)=>{
+    const div=node($('queue'),'div'),img=node(div,'img');
+    img.src=item.url;img.alt=item.file.name;
+    const remove=node(div,'button','','×');
+    remove.type='button';remove.setAttribute('aria-label','Quitar foto '+(i+1));
+    remove.onclick=()=>{URL.revokeObjectURL(item.url);queue.splice(i,1);previews();warn('')};
+  });
+  updateSend();
+}
+$('attach').onclick=()=>$('files').click();
+$('files').onchange=()=>{
+  const files=Array.from($('files').files);
+  $('files').value='';
+  warn('');
+  if(files.length+queue.length>6)return warn('Elegí hasta seis fotos por mensaje.');
+  if(files.some(file=>!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>4194304))
+    return warn('Elegí fotos JPG, PNG o WebP de hasta 4 MB cada una.');
+  for(const file of files)queue.push({file,url:URL.createObjectURL(file)});
+  previews();
+};
+$('draft').oninput=updateSend;
+$('draft').onkeydown=e=>{
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('composer').requestSubmit()}
+};
+$('composer').onsubmit=async e=>{
+  e.preventDefault();
+  if(busy||$('send').disabled)return;
+  busy=true;$('composer').inert=true;updateSend();
+  try{
+    let index=0;
+    for(const item of queue){
+      warn('Subiendo foto '+(++index)+' de '+queue.length+'…');
+      if(!item.ref)item.ref=(await api(path+'/photos',item.file)).id;
+    }
+    warn('Enviando…');
+    await api(path+'/messages',{body:$('draft').value.trim(),photos:queue.map(item=>item.ref)});
+    queue.forEach(item=>URL.revokeObjectURL(item.url));queue.length=0;
+    $('draft').value='';previews();warn('');
+    if(refreshing)await refreshing;
+    await refresh();bottom();
+  }catch(err){warn(err.message)}
+  finally{busy=false;$('composer').inert=false;updateSend()}
+};
+window.addEventListener('beforeunload',e=>{
+  if(modified()||busy||queue.length||$('draft').value.trim()){e.preventDefault();e.returnValue=true}
+});
+if(valid(id))refresh();else failure('El enlace de esta asesoría está incompleto.');

@@ -55,7 +55,7 @@ createServer(async(req,res)=>{
       res.writeHead(reply.status,Object.fromEntries(reply.headers));
       return res.end(Buffer.from(await reply.arrayBuffer()));
     }
-    if(!/^\/((?:index|servicios|proyectos|proyecto|estudio|diario|contacto|admin)\.html|admin\.css|style\.css|admin\.js|studio\.js|maree-data\.js|assets\/[a-z]+\.(svg|webp))$/.test(path)){
+    if(!/^\/((?:index|servicios|proyectos|proyecto|estudio|diario|contacto|admin|ticket)\.html|ticket\.(css|js)|admin\.css|style\.css|admin\.js|studio\.js|maree-data\.js|assets\/[a-z]+\.(svg|webp))$/.test(path)){
       res.writeHead(404);return res.end();
     }
     const base=existsSync(root+'public/index.html')?root+'public':root;

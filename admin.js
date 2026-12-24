@@ -1,4 +1,4 @@
-import {withAlbum,albumPhotos,copyFields,defaults,esc,api,formatDate,stages} from './maree-data.js';
+import {withAlbum,albumPhotos,copyFields,defaults,esc,api,stages} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const panel=$('#panel'),save=$('#save'),picker=$('dialog');
 const tabs=['Resumen','Tickets','Proyectos','Diario','Portada y contacto','Historial','Paletas','Consejos','Servicios','Textos','Secciones','Identidad','Álbum'];
@@ -33,7 +33,7 @@ async function init(){
       content=old.content;changed();
     }else $('#notice').hidden=true;
     save.disabled=false;
-    show(0);
+    show(location.hash==='#tickets'?1:0);
     if(channel)channel.onmessage=async event=>{
       if(event.data==='inquiry'){
         messages=await api('inquiries');
@@ -559,11 +559,20 @@ function setupCover(){
 }
 setupCover();
 let searchTerm='',layout='list',order='recent',reverse=false,redrawTickets;
-const drawer=element('dialog','ticket-sheet',document.body);
-drawer.setAttribute('aria-labelledby','ticket-heading');
+function ticketURL(m){return 'ticket.html?id='+encodeURIComponent(m.id)}
+function ticketLink(m,rows){
+  const link=document.createElement('a');link.className='ticket-open';
+  link.href=ticketURL(m);link.draggable=false;
+  link.addEventListener('click',()=>rememberTickets(rows));
+  return link;
+}
+function rememberTickets(rows){
+  try{sessionStorage.setItem('maree-ticket-order',JSON.stringify(rows.map(t=>t.id)))}catch{}
+}
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const shortDate=new Intl.DateTimeFormat('es',{day:'2-digit',month:'short',year:'numeric'});
 const number=m=>'#'+m.id.slice(0,8).toUpperCase();
+const activity=m=>m.updated||m.created;
 const service=m=>m.info.service||m.info.type||'Asesoría';
 function matches(m,f){
   return !f||(f==='active'?stages.slice(1,4).includes(m.status):m.status===f);
@@ -601,7 +610,7 @@ function newTicket(status=stages[0]){
       messages=[created,...messages.filter(m=>m.id!==created.id)];
       searchTerm=filter='';order='recent';reverse=false;
       createDialog.close();show(tab);notify('Ticket '+number(created)+' creado.');
-      openTicket(created,messages);
+      rememberTickets(messages);location.assign(ticketURL(created));
     }catch(err){form.querySelector('output').textContent=err.message}
     finally{submit.disabled=false}
   };
@@ -667,10 +676,10 @@ function renderBoard(result,rows){
         draggingCard=null;card.classList.remove('dragging');
         board.querySelectorAll('.drop-target').forEach(el=>el.classList.remove('drop-target'));
       };
-      const b=action('',()=>openTicket(m,rows));card.append(b);
+      const b=ticketLink(m,rows);card.append(b);
       element('strong','',b).textContent=m.info.name;
       element('span','',b).textContent=service(m);
-      element('small','',b).textContent=number(m)+' · '+shortDate.format(new Date(m.created));
+      element('small','',b).textContent=number(m)+' · '+shortDate.format(new Date(activity(m)));
       editableStatus(card,m);
     }
     if(!group.length){
@@ -738,7 +747,7 @@ function inbox(parent){
     result.replaceChildren();
     const query=fold(searchTerm.trim());
     const rows=messages.filter(m=>matches(m,filter)&&fold([m.info.name,m.info.service,m.info.email,m.info.phone,m.info.type,m.info.location,number(m),m.id].join(' ')).includes(query));
-    rows.sort((a,b)=>order==='service'?service(a).localeCompare(service(b),'es'):order==='number'?a.id.localeCompare(b.id):order==='name'?a.info.name.localeCompare(b.info.name,'es'):order==='stage'?stages.indexOf(a.status)-stages.indexOf(b.status):order==='old'?a.created.localeCompare(b.created):b.created.localeCompare(a.created));
+    rows.sort((a,b)=>order==='service'?service(a).localeCompare(service(b),'es'):order==='number'?a.id.localeCompare(b.id):order==='name'?a.info.name.localeCompare(b.info.name,'es'):order==='stage'?stages.indexOf(a.status)-stages.indexOf(b.status):order==='old'?activity(a).localeCompare(activity(b)):activity(b).localeCompare(activity(a)));
     if(reverse)rows.reverse();
     const visible=tab||layout==='board'?rows:rows.slice(0,6);
     total.textContent=(visible.length<rows.length?visible.length+' de ':'')+rows.length+(rows.length===1?' ticket':' tickets');
@@ -760,7 +769,7 @@ function inbox(parent){
       const table=element('table','ledger',result);
       table.setAttribute('aria-label','Tickets de asesoría');
       const header=table.createTHead().insertRow();
-      for(const [title,key] of [['Estado','stage'],['Cliente','name'],['Servicio','service'],['Fecha','recent'],['Ticket','number'],['','']]){
+      for(const [title,key] of [['Estado','stage'],['Cliente','name'],['Servicio','service'],['Actividad','recent'],['Ticket','number'],['','']]){
         const th=element('th','',header);
         if(!key)continue;
         const active=order===key||(key==='recent'&&order==='old');
@@ -780,13 +789,13 @@ function inbox(parent){
       visible.forEach((m,i)=>{
         const tr=body.insertRow();tr.style.setProperty('--row',Math.min(i,7));
         editableStatus(tr.insertCell(),m);
-        const open=action(m.info.name,()=>openTicket(m,rows));
+        const open=ticketLink(m,rows);open.textContent=m.info.name;
         open.setAttribute('aria-label','Abrir ticket '+number(m)+' de '+m.info.name);
         const client=tr.insertCell();client.append(open);
         element('span','mobile-service',client).textContent=service(m);
         tr.insertCell().textContent=service(m);
-        tr.insertCell().textContent=shortDate.format(new Date(m.created)).replaceAll(' de ',' ');tr.insertCell().textContent=number(m);
-        tr.insertCell().innerHTML=icon('next');tr.onclick=e=>{if(!e.target.closest('button,label,select'))open.click()};
+        tr.insertCell().textContent=shortDate.format(new Date(activity(m))).replaceAll(' de ',' ');tr.insertCell().textContent=number(m);
+        tr.insertCell().innerHTML=icon('next');tr.onclick=e=>{if(!e.target.closest('a,button,label,select'))open.click()};
       });
     }
   }
@@ -796,82 +805,6 @@ async function copyLink(){
   const url=new URL('contacto.html',location.href).href;
   try{await navigator.clipboard.writeText(url);notify('Enlace de asesoría copiado.')}
   catch{window.prompt('Copiá el enlace de asesoría',url)}
-}
-function releasePhotos(){
-  drawer.querySelectorAll('img[src^="blob:"]').forEach(img=>URL.revokeObjectURL(img.src));
-}
-drawer.onclose=()=>{releasePhotos();drawer.replaceChildren()};
-function openTicket(m,rows){
-  releasePhotos();drawer.replaceChildren();
-  const index=rows.indexOf(m);
-  const strip=element('div','sheet-bar',drawer);
-  const card=element('article','ticket-detail',drawer);
-  const changed=()=>Array.from(card.querySelectorAll('textarea,select')).some(el=>el.value!==el.dataset.initial);
-  const safe=()=>!strip.inert&&(!changed()||confirm('¿Descartar los cambios de este ticket?'));
-  const close=control('close','Cerrar ticket',()=>{if(safe())drawer.close()});
-  const prev=control('back','Ticket anterior',()=>{if(safe())openTicket(rows[index-1],rows)});
-  const next=control('next','Ticket siguiente',()=>{if(safe())openTicket(rows[index+1],rows)});
-  prev.disabled=!index;next.disabled=index===rows.length-1;
-  strip.append(close);
-  element('small','',strip).textContent=number(m)+'  /  '+formatDate(m.created);
-  strip.append(prev,next);
-  drawer.oncancel=e=>{if(!safe())e.preventDefault()};
-  drawer.onclick=e=>{if(e.target===drawer&&safe())drawer.close()};
-  ticket(m,card,strip);
-  for(const field of card.querySelectorAll('textarea,select'))field.dataset.initial=field.value;
-  if(!drawer.open)drawer.showModal();
-  drawer.scrollTop=0;close.focus({preventScroll:true});
-}
-
-function ticket(m,card,strip){
-    const info=m.info;
-    tag(card,m.status);
-    const heading=element('h2','',card);heading.textContent=info.name;heading.id='ticket-heading';
-    const meta=element('dl','metadata',card);
-    for(const [label,value] of [['Servicio',info.service],['Propiedad',[info.type,info.location].filter(Boolean).join(' · ')],['Estilo',info.style],['Presupuesto',info.budget?'$ '+info.budget+' IC':''],['Teléfono IC',info.phone],['Correo',info.email]]){
-      if(!value)continue;
-      element('dt','',meta).textContent=label;
-      element('dd','',meta).textContent=value;
-    }
-    element('h3','',card).textContent='Solicitud';
-    element('p','message',card).textContent=info.message;
-    const photos=element('div','media',card);
-    for(const id of info.photos){
-      const a=element('a','',photos);a.href='api/media/'+id;a.target='_blank';a.rel='noopener';
-      const img=element('img','',a);img.src=a.href;img.alt='Ver referencia';
-    }
-    for(const event of m.events){
-      element('small','',card).textContent='Historial · '+formatDate(event.created);
-      element('p','event',card).textContent=event.body;
-    }
-    const statusLabel=element('label','',card);statusLabel.textContent='Estado del ticket';
-    const state=element('select','',statusLabel);state.setAttribute('aria-label','Estado');
-    stages.forEach(s=>state.add(new Option(s,s)));state.value=m.status;
-    const label=element('label','',card);label.textContent='Presupuesto y notas privadas';
-    const quote=element('textarea','',label);quote.value=m.quote;quote.maxLength=2000;
-    const publicLabel=element('label','',card);publicLabel.textContent='Respuesta visible en Mis tickets';
-    const reply=element('textarea','',publicLabel);reply.maxLength=2000;reply.placeholder='Escribí una respuesta o dejá este campo vacío';
-    const feedback=element('output','sheet-error',card);feedback.setAttribute('role','alert');
-    if(info.internal){
-      publicLabel.remove();
-      element('p','internal-note',card).textContent='Ticket interno · Sin cuenta de cliente vinculada.';
-    }
-    const actions=element('div','tools',card);
-    const update=action('Guardar ticket',async()=>{
-      update.disabled=true;strip.inert=true;card.inert=true;
-      try{
-        const next={id:m.id,status:state.value,quote:quote.value,reply:reply.value};
-        await api('inquiries',next,'PATCH');
-        drawer.close();
-        try{messages=await api('inquiries');redrawTickets();notify('Ticket actualizado.')}
-        catch{notify('Ticket guardado. Actualizá la bandeja para ver los cambios.',true)}
-      }catch(error){feedback.textContent=error.message}
-      finally{update.disabled=false;strip.inert=false;card.inert=false}
-    });
-    actions.append(update);
-    if(info.email){
-      const a=element('a','text',actions);a.href='mailto:'+info.email;a.textContent='Responder por correo';
-    }
 }
 function history(){
   const tools=element('div','tools');

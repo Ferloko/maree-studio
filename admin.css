@@ -67,7 +67,7 @@ main{width:var(--rail);margin:14px auto 64px}
 .ledger td:nth-child(5){font-size:12px;font-variant-numeric:tabular-nums}
 .ledger tr:has(td){cursor:pointer;transition:background .2s}
 .ledger tr:hover,.ledger tr:focus-within{background:#f2f3ed}
-.ledger button{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;white-space:nowrap}
+.ledger button,.ledger .ticket-open{font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;white-space:nowrap}
 .ledger svg{vertical-align:middle;opacity:.65;transition:transform .2s}
 .ledger tr:hover svg{transform:translateX(3px)}
 .status-tag{display:inline-flex;align-items:center;gap:6px;font:500 12px/1.45 'DM Sans',sans-serif;padding:3px 10px;border-radius:18px;vertical-align:middle;white-space:nowrap}
@@ -87,10 +87,10 @@ main{width:var(--rail);margin:14px auto 64px}
 .kanban{display:flex;gap:12px;align-items:flex-start}
 .lane{padding:12px;flex:1 0 205px;background:#f1f1eb;border-radius:10px;max-width:360px}
 .lane small{font-size:12px;color:var(--sub);margin-left:8px}
-.work-card button{display:grid;gap:5px;text-align:left;border-radius:7px;background:white;border:1px solid var(--line);margin-top:12px;width:100%;padding:14px;box-shadow:0 3px 6px #312e2406;transition:transform .25s;overflow-wrap:anywhere}
+.work-card .ticket-open{display:grid;gap:5px;text-align:left;border-radius:7px;background:white;border:1px solid var(--line);margin-top:12px;width:100%;padding:14px;box-shadow:0 3px 6px #312e2406;transition:transform .25s;overflow-wrap:anywhere}
 .work-card:hover{transform:translateY(-3px)}
-.lane button span{font-size:13px}
-.lane button small{font-size:11px;margin:11px 0 0}
+.lane .ticket-open span{font-size:13px}
+.lane .ticket-open small{font-size:11px;margin:11px 0 0}
 .collections{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:24px;border-top:1px solid var(--line);padding-top:28px;margin-top:34px}
 .photo-crop{overflow:hidden;grid-column:1/-1;border-radius:9px}
 .photo-crop img{height:clamp(120px,12vw,180px);transition:transform .6s}
@@ -104,22 +104,6 @@ main{width:var(--rail);margin:14px auto 64px}
 .section-links button:hover{color:#89603e}
 .section-links svg{opacity:.5}
 dialog::backdrop{background:#211e193e;backdrop-filter:blur(3px)}
-.ticket-sheet{inset:0 0 0 auto;width:min(560px,100%);margin:0;max-width:100%;max-height:none;height:100dvh;overscroll-behavior:contain;box-shadow:-15px 0 60px #25271c1c}
-.sheet-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:16px 22px;background:var(--paper);border-bottom:1px solid var(--line)}
-.sheet-bar small{margin-right:auto;color:var(--sub);font-variant-numeric:tabular-nums}
-.ticket-detail{padding:30px clamp(21px,4vw,42px);overflow-wrap:anywhere}
-.ticket-detail h2{font-size:44px;margin:14px 0 20px}
-.ticket-detail h3{font:600 20px 'DM Sans',sans-serif;letter-spacing:-.025em;margin:24px 0 8px}
-.metadata{display:grid;grid-template-columns: minmax(88px,28%) minmax(0,1fr);gap:9px;padding:17px 0;border-block:1px solid var(--line);font-size:14px}
-.metadata dt{color:var(--sub)}
-.metadata dd{margin:0}
-.ticket-detail p{white-space:pre-wrap;margin:8px 0 18px;font-size:15px}
-.ticket-detail .event{background:#edf0ea;padding:12px;border-radius:6px}
-.ticket-detail label{display:block;margin:16px 0}
-.ticket-detail select{display:block;width:100%}
-.ticket-detail .tools button{background:var(--blue);color:white;padding:12px 20px}
-.ticket-detail .tools a{font-size:13px}
-.ticket-detail textarea{min-height:90px}
 .sheet-error,#feedback{color:#96351d}
 .tools{margin:14px 0}
 .tools strong{margin-right:auto}
@@ -153,7 +137,6 @@ p{white-space:pre-line;overflow-wrap:anywhere;max-width:none}
 #panel>.tools:first-child button:first-child,.album-grid+.tools button{background:var(--blue);color:white;padding:12px 20px}
 .tools,.media{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
 #panel>article{padding:clamp(18px,3vw,38px);margin-bottom:18px;background:white;border:1px solid var(--line)}
-.ticket-detail :is(select,textarea){border-radius:7px}
 header #save{min-height:38px}
 footer{justify-content:center;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
 @media(max-width:1140px){
@@ -210,12 +193,10 @@ footer{justify-content:center;border-top:1px solid var(--line);color:var(--sub);
  .db-toolbar{flex-wrap:nowrap}
  .db-controls .glyph,.ticket-sort{width:28px}
 }
-@keyframes slide-sheet{from{transform:translateX(50px);opacity:0}}
 @keyframes ink-in{from{opacity:0;transform:translateY(5px)}}
 @keyframes turn{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:no-preference){
- .ticket-sheet[open]{animation:slide-sheet .26s cubic-bezier(.22,.72,.25,1)}
- .ledger tbody tr,.lane button,.section-menu[open],.ticket-detail{animation:ink-in .25s ease-out backwards;animation-delay:calc(var(--row,0) * 25ms)}
+ .ledger tbody tr,.lane button,.section-menu[open]{animation:ink-in .25s ease-out backwards;animation-delay:calc(var(--row,0) * 25ms)}
  .db-controls button:disabled svg{animation:turn 1s linear infinite}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -230,7 +211,6 @@ footer{justify-content:center;border-top:1px solid var(--line);color:var(--sub);
  .db-bottom button{padding-inline:3px}
  .desk-cover .label{font-size:9px}
  #panel .ticket-sort select{font-size:16px}
- .ticket-detail select,.ticket-detail textarea{font-size:16px}
 }
 .ledger .mobile-service{display:none}
 @media(max-width:710px){
@@ -276,8 +256,8 @@ footer{justify-content:center;border-top:1px solid var(--line);color:var(--sub);
 .lane.drop-target{background:#e2edda;outline:2px dashed #738f67;outline-offset:-3px}
 .work-card{background:white;border-radius:8px;border:1px solid var(--line);padding:13px;margin-top:10px;transition:transform .2s}
 .work-card.dragging{opacity:.5}
-.work-card button{cursor:grab;padding:0;margin:0 0 12px;border:0;box-shadow:none}
-.work-card button:active{cursor:grabbing}
+.work-card .ticket-open{cursor:grab;padding:0;margin:0 0 12px;border:0;box-shadow:none}
+.work-card .ticket-open:active{cursor:grabbing}
 .lane-add,.clear-board{margin:10px 0;color:#52614f;font-size:13px}
 .lane-add{width:100%;border:1px dashed #c5c9c1;border-radius:6px;padding:14px 5px}
 .lane-add:hover{background:white}
@@ -458,3 +438,5 @@ footer{justify-content:center;border-top:1px solid var(--line);color:var(--sub);
  [data-layout=rows] .open-project{grid-template-columns:52px minmax(0,1fr)}
  .project-tile .item-options{width:32px}
 }
+
+.ledger .ticket-open{display:inline-block}.ledger .ticket-open:hover{text-decoration:underline;text-underline-offset:4px}

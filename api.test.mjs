@@ -145,6 +145,53 @@ test('Mareé Studio',async t=>{
     for(const key of ['palettes','services','tips'])assert.deepEqual(empty[key],[]);
     assert.equal((await (await request('history/3',undefined,true)).json()).palettes[0].colors[0],'#112233');
   });
+  await t.test('Conversación privada, fotos en ambos sentidos y mensajes persistentes',async()=>{
+    for(const file of ['ticket.html','ticket.js','ticket.css'])assert.equal((await fetch(base+file)).status,200);
+    const other={cookie:cookie(await request('register',{name:'Eva',phone:'5555',login:'eva@example.org',password}))};
+    const bytes=readFileSync(root+'assets/cocina.webp');
+    const photo=async(path,who)=>fetch(base+'api/'+path,{headers:who,method:'POST',body:bytes});
+    const original=await (await photo('reference',client)).json();
+    const b={type:'Sala',style:'',location:'',budget:'',message:'Idea',photos:[original.id]};
+    const ticket=await (await request('inquiries',b,client)).json();
+    const path='tickets/'+ticket.id;
+    const second='tickets/'+(await (await request('inquiries',{...b,photos:[]},client)).json()).id;
+    const post=(who,photos,body='')=>request(path+'/messages',{body,photos,author:'studio'},who);
+    assert.equal((await request(path)).status,401);
+    assert.equal((await request(path,undefined,other)).status,404);
+    assert.equal((await photo(path+'/photos',other)).status,404);
+    assert.equal((await post(other,[],'hola')).status,404);
+    assert.equal((await post(client,[])).status,400);
+    const first=await (await photo(path+'/photos',client)).json();
+    const reply=await (await photo(path+'/photos',auth)).json();
+    assert.equal((await post(client,[reply.id])).status,404);
+    assert.equal((await request(second+'/messages',{photos:[first.id]},client)).status,404);
+    assert.equal((await post(client,[first.id],'Así se ve la sala')).status,201);
+    assert.equal((await post(auth,[reply.id])).status,201);
+    assert.equal((await post(client,[],'Me encanta')).status,201);
+    assert.equal((await request('inquiries',{id:ticket.id,status:'En revisión',before:'Pendiente',previousQuote:'',quote:'Solo estudio'},true,'PATCH')).status,200);
+    assert.equal((await request('inquiries',{id:ticket.id,status:'Pendiente',before:'Pendiente',previousQuote:'',quote:'Otro'},true,'PATCH')).status,409);
+    for(const image of [original,first,reply]){
+      const route=path+'/photos/'+image.id;
+      assert.equal((await request(route,undefined,other)).status,404);
+      assert.equal((await request(second+'/photos/'+image.id,undefined,client)).status,404);
+      for(const who of [client,auth]){
+        const r=await request(route,undefined,who);
+        assert.match(r.headers.get('cache-control'),/no-store/);
+        assert.deepEqual(Buffer.from(await r.arrayBuffer()),bytes);
+      }
+    }
+    p.kill();await once(p,'exit');p=start();await once(p.stdout,'data');
+    const thread=await (await request(path,undefined,client)).json();
+    assert.equal(thread.quote,undefined);
+    assert.equal(thread.info.accountId,undefined);
+    assert.deepEqual(thread.messages.map(m=>m.author),['client','studio','client']);
+    assert.equal(thread.messages[1].photos[0],reply.id);
+    assert.equal(thread.events.length,1);
+    const delta=await (await request(path+'?after='+thread.messages[1].id+'&event='+thread.events[0].id,undefined,true)).json();
+    assert.equal(delta.quote,'Solo estudio');
+    assert.equal(delta.events.length,0);
+    assert.equal(delta.messages.length,1);
+  });
   await t.test('Tickets internos y movimientos de estado',async()=>{
     const data={name:'Rosa',phone:'1234',service:'Diseño',message:'Por teléfono',status:'Pendiente',accountId:'falso'};
     assert.equal((await request('internal-tickets',data)).status,403);
@@ -154,6 +201,7 @@ test('Mareé Studio',async t=>{
     assert.equal(ticket.info.internal,true);
     assert.equal(ticket.info.accountId,undefined);
     const {id}=ticket;
+    assert.equal((await request('tickets/'+id,undefined,client)).status,404);
     await request('inquiries',{id,status:'Pendiente',quote:'privado'},true,'PATCH');
     const change={id,before:'Pendiente',status:'En revisión'};
     assert.equal((await request('ticket-status',change,client,'PATCH')).status,403);

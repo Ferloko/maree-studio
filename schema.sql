@@ -32,3 +32,13 @@ CREATE TABLE `ticket_events` (
 
 CREATE TABLE accounts(id TEXT PRIMARY KEY, login TEXT UNIQUE NOT NULL, secret TEXT NOT NULL);
 CREATE TABLE sessions(token TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL);
+CREATE TABLE `ticket_messages` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`ticket` text NOT NULL,
+	`author` text NOT NULL,
+	`created` text NOT NULL,
+	`body` text NOT NULL,
+	`photos` text NOT NULL
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `ticket_messages_thread` ON `ticket_messages` (`ticket`,`id`);

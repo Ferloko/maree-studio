@@ -496,7 +496,10 @@ form.onsubmit=async e=>{
     const refs=[];
     for(const photo of photos)refs.push((await api('reference',photo)).id);
     const ticket=await api('inquiries',{...Object.fromEntries(body),photos:refs});
-    form.reset();$('.extras').open=false;output.textContent='Ticket #'+ticket.id.slice(0,8).toUpperCase()+' creado. Seguí su estado en Mi cuenta.';
+    form.reset();$('.extras').open=false;output.textContent='Ticket #'+ticket.id.slice(0,8).toUpperCase()+' creado. ';
+    const link=document.createElement('a');
+    link.href='ticket.html?id='+encodeURIComponent(ticket.id);
+    link.textContent='Abrir conversación';link.style.textDecoration='underline';output.append(link);
     if('BroadcastChannel' in window)new BroadcastChannel('maree-v2').postMessage('inquiry');
   }catch(error){output.textContent='No se pudo confirmar el envío. '+error.message;if(error.message.includes('Iniciá sesión'))openAccount(true)}
   finally{button.disabled=false}
@@ -575,6 +578,7 @@ async function openAccount(requesting,signup=false){
   area.replaceChildren();feedback.textContent='Cargando…';
   try{
     await identify();
+    if(identity.signed&&returnTicket){location.replace(returnTicket);return}
     if(identity.signed)display(identity.profile||identity.admin&&!pending?'home':'profile');
     else if(signup)display('register');
     else if(identity.setup)display(identity.owner?'activate':'register');
@@ -591,14 +595,32 @@ function display(mode){
   const exit='<button data-view="logout">Cerrar sesión</button>';
   const fields='<label>Nombre y apellido<input name="name" autocomplete="name" maxlength="90" required value="'+esc(profile.name)+'"></label><label>Teléfono IC<input name="phone" type="tel" maxlength="40" required value="'+esc(profile.phone)+'"></label>';
   if(mode==='home'){
-    area.innerHTML=(identity.admin?'<a class="btn" href="admin.html">Abrir panel del estudio</a>':'')+
-      '<p>'+esc(profile.name)+'<br>'+esc(identity.email)+'</p><button data-view="profile">'+(profile.name?'Editar perfil':'Crear perfil')+'</button>'+
-      '<button data-view="password">Cambiar contraseña</button>'+exit+
-      '<h3>Mis tickets</h3><div id="mine"></div><button data-view="request" class="btn">Nueva asesoría</button>';
+    const name=profile.name||(identity.admin?'4strid':'Mi cuenta');
+    const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase();
+    area.innerHTML='<div class="profile-line"><span class="initials">'+esc(initials)+'</span>'+
+      '<div><strong>'+esc(name)+'</strong><span>'+esc(identity.email)+'</span></div>'+
+      '<button class="account-more" aria-expanded="false" aria-controls="account-options" aria-label="Opciones de cuenta">•••</button></div>'+
+      '<div id="account-options" hidden><button data-view="profile">'+(profile.name?'Editar perfil':'Crear perfil')+'</button>'+
+      '<button data-view="password">Cambiar contraseña</button>'+exit+'</div>'+
+      (identity.admin?'<a class="btn" href="admin.html">Abrir panel del estudio</a>':'')+
+      '<div class="my-heading"><h3>Mis tickets</h3><span></span></div><div id="mine" aria-live="polite"></div>'+
+      '<button data-view="request" class="btn">Nueva asesoría</button>';
+    const options=$('#account-options'),more=$('.account-more');
+    more.onclick=()=>{options.hidden=!options.hidden;more.setAttribute('aria-expanded',String(!options.hidden))};
     const list=$('#mine');
+    list.textContent=profile.name?'Cargando tickets…':'Aún no tenés asesorías.';
     if(profile.name)api('mine').then(rows=>{
-      list.innerHTML=rows.map(t=>'<details><summary>#'+t.id.slice(0,8).toUpperCase()+' · '+esc(t.status)+'<br>'+esc(t.service||t.type)+' · '+formatDate(t.created)+'</summary><p>'+esc(t.message)+'</p>'+t.events.map(e=>'<small>Mareé · '+formatDate(e.created)+'</small><p>'+esc(e.body)+'</p>').join('')+'</details>').join('')||'Aún no tenés tickets.';
-    }).catch(()=>list.textContent='No se pudieron cargar los tickets.');
+      if(!list.isConnected)return;
+      $('.my-heading span').textContent=rows.length;
+      list.innerHTML=rows.map(t=>{
+        const date=t.updated||t.created;
+        return '<a class="ticket-link" href="ticket.html?id='+encodeURIComponent(t.id)+'">'+
+          '<span class="ticket-title">'+esc(t.service||t.type||'Asesoría')+'</span>'+
+          '<small>#'+esc(t.id.slice(0,8).toUpperCase())+' · '+formatDate(date)+'</small>'+
+          '<span class="ticket-badge" data-state="'+esc(t.status)+'">'+esc(t.status)+'</span>'+
+          '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></a>';
+      }).join('')||'Tus asesorías aparecerán acá cuando envíes la primera solicitud.';
+    }).catch(()=>{list.textContent='No se pudieron cargar los tickets.'});
     return;
   }
   const prompt=pending?'<p>Ingresá o creá tu cuenta para solicitar una asesoría y seguir tu ticket.</p>':'';
@@ -658,6 +680,7 @@ function display(mode){
       await api(activate?'register':mode,data);
       await identify();
       if(!identity.signed)throw Error('No se pudo verificar tu acceso. Intentá otra vez.');
+      if(returnTicket){location.replace(returnTicket);return}
       if(pending&&identity.profile){gate.close();await beginRequest()}
       else if(pending)display('profile');
       else if(identity.admin&&!change&&!edit)location.assign('admin.html');
@@ -680,6 +703,8 @@ area.onclick=async e=>{
   else display(mode);
 };
 const resume=new URL(location.href);
+const resumeId=resume.searchParams.get('ticket')||'';
+const returnTicket=/^[a-f0-9-]{36}$/.test(resumeId)?'ticket.html?id='+resumeId:'';
 if(resume.searchParams.has('asesoria')){
   resume.searchParams.delete('asesoria');history.replaceState(null,'',resume);beginRequest();
 }else if(resume.searchParams.has('registro')){

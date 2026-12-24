@@ -118,11 +118,11 @@ export async function handle(request,{db,bucket,admin,user,provider}){
       check(profile,'Completá tu perfil.',401);
     }
     if(route==='mine'&&method==='GET'){
-      const rows=await all("SELECT id,created,status,info FROM inquiries WHERE json_extract(info,'$.accountId')=? ORDER BY created DESC",user.id);
+      const rows=await all("SELECT i.id,i.created,i.status,i.info,(SELECT max(created) FROM ticket_messages WHERE ticket=i.id) AS updated FROM inquiries i WHERE json_extract(i.info,'$.accountId')=? ORDER BY COALESCE(updated,i.created) DESC",user.id);
       const events=await all("SELECT e.* FROM ticket_events e JOIN inquiries i ON i.id=e.ticket WHERE json_extract(i.info,'$.accountId')=? ORDER BY e.id",user.id);
       return json(rows.map(r=>{
         const {service,type,message}=JSON.parse(r.info);
-        return {id:r.id,created:r.created,status:r.status,service,type,message,events:events.filter(e=>e.ticket===r.id)};
+        return {id:r.id,created:r.created,updated:r.updated,status:r.status,service,type,message,events:events.filter(e=>e.ticket===r.id)};
       }));
     }
     if(route==='site'&&method==='GET'){
@@ -132,21 +132,72 @@ export async function handle(request,{db,bucket,admin,user,provider}){
       content.posts=content.posts.filter(p=>p.published&&p.date<=now).sort((a,b)=>b.date.localeCompare(a.date));
       return json({content});
     }
-    if(route.startsWith('media/')&&method==='GET'){
-      const id=route.slice(6);check(idPattern.test(id));
+    async function servePhoto(id,attached=false){
       const row=await query('SELECT kind FROM media WHERE id=?',id).first();
-      check(row&&(admin||row.kind==='studio'),'Foto no disponible.',404);
+      check(row&&(attached||admin||row.kind==='studio'),'Foto no disponible.',404);
       const file=await bucket.get(id);check(file,'Foto no disponible.',404);
       return new Response(file.body,{headers:{'Content-Type':file.httpMetadata.contentType,'X-Content-Type-Options':'nosniff','Cache-Control':row.kind==='studio'?'public,max-age=86400':'private,no-store'}});
     }
-    if((route==='reference'||(route==='upload'&&admin))&&method==='POST'){
+    async function uploadPhoto(kind){
       check(Number(request.headers.get('content-length')||0)<=4194304,'La foto supera los 4 MB.');
       const bytes=await request.arrayBuffer();
       check(bytes.byteLength<=4194304,'La foto supera los 4 MB.');
       const type=mime(bytes),id=crypto.randomUUID();
       await bucket.put(id,bytes,{httpMetadata:{contentType:type}});
-      await query('INSERT INTO media (id,kind,created) VALUES (?,?,?)',id,route==='upload'?'studio':'reference:'+user.id,now).run();
+      await query('INSERT INTO media (id,kind,created) VALUES (?,?,?)',id,kind,now).run();
       return json({id},201);
+    }
+    if(route.startsWith('media/')&&method==='GET'){
+      const id=route.slice(6);check(idPattern.test(id));
+      return await servePhoto(id);
+    }
+    if((route==='reference'||(route==='upload'&&admin))&&method==='POST'){
+      return await uploadPhoto(route==='upload'?'studio':'reference:'+user.id);
+    }
+    const thread=route.match(/^tickets\/([a-f0-9-]{36})(?:\/(photos|messages)(?:\/([a-f0-9-]{36}))?)?$/);
+    if(thread){
+      check(user,'Iniciá sesión para ver esta asesoría.',401);
+      const [,ticket,part,photo]=thread;
+      const row=await query('SELECT * FROM inquiries WHERE id=?',ticket).first();
+      const info=row&&JSON.parse(row.info);
+      check(row&&(admin||(!info.internal&&info.accountId===user.id)),'Asesoría no disponible.',404);
+      const author=admin?'studio':'client';
+      const kind='conversation:'+ticket+':'+author;
+      if(!part&&method==='GET'){
+        const cursor=Number(url.searchParams.get('after')||0);
+        const eventId=Number(url.searchParams.get('event')||0);
+        check([cursor,eventId].every(n=>Number.isSafeInteger(n)&&n>=0));
+        const events=await all('SELECT id,body,created FROM ticket_events WHERE ticket=? AND id>? ORDER BY id',ticket,eventId);
+        const messages=await all('SELECT id,author,created,body,photos FROM ticket_messages WHERE ticket=? AND id>? ORDER BY id',ticket,cursor);
+        const {accountId,...details}=info;
+        return json({id:ticket,status:row.status,created:row.created,admin:!!admin,
+          ...(admin?{quote:row.quote}:{}),info:details,events,
+          messages:messages.map(m=>({...m,photos:JSON.parse(m.photos)}))});
+      }
+      if(part==='photos'&&photo&&method==='GET'){
+        const original=info.photos?.includes(photo);
+        const attached=original||await query('SELECT 1 FROM ticket_messages m, json_each(m.photos) p WHERE m.ticket=? AND p.value=? LIMIT 1',ticket,photo).first();
+        check(attached,'Foto no disponible.',404);
+        return await servePhoto(photo,true);
+      }
+      if(!photo&&method==='POST'){
+        if(part==='photos')return await uploadPhoto(kind);
+        if(part==='messages'){
+          const b=await body();
+          const message=str(b.body??'',3000),photos=b.photos??[];
+          check(Array.isArray(photos)&&photos.length<=6&&new Set(photos).size===photos.length,'Elegí hasta seis fotos distintas.');
+          check(message||photos.length,'Escribí un mensaje o agregá una foto.');
+          if(photos.length){
+            check(photos.every(id=>typeof id==='string'&&idPattern.test(id)));
+            const matches=await query('SELECT count(*) AS n FROM media WHERE kind=? AND id IN (SELECT value FROM json_each(?))',kind,JSON.stringify(photos)).first();
+            check(matches.n===photos.length,'Foto no disponible.',404);
+          }
+          const record=await query('INSERT INTO ticket_messages(ticket,author,created,body,photos) VALUES (?,?,?,?,?) RETURNING id',
+            ticket,author,now,message,JSON.stringify(photos)).first();
+          return json({id:record.id},201);
+        }
+      }
+      return json({error:'Operación no disponible.'},405);
     }
     if(route==='inquiries'&&method==='POST'){
       const b=await body();
@@ -187,14 +238,19 @@ export async function handle(request,{db,bucket,admin,user,provider}){
     }
     if(route==='inquiries'&&method==='GET'){
       const events=await all('SELECT * FROM ticket_events ORDER BY id');
-      return json((await all('SELECT * FROM inquiries ORDER BY created DESC')).map(r=>({...r,events:events.filter(e=>e.ticket===r.id),info:JSON.parse(r.info)})));
+      return json((await all('SELECT i.*,(SELECT max(created) FROM ticket_messages WHERE ticket=i.id) AS updated FROM inquiries i ORDER BY COALESCE(updated,i.created) DESC')).map(r=>({...r,events:events.filter(e=>e.ticket===r.id),info:JSON.parse(r.info)})));
     }
     if(route==='inquiries'&&method==='PATCH'){
       const b=await body();check(stages.includes(b.status)&&idPattern.test(b.id));
       const current=await query('SELECT status FROM inquiries WHERE id=?',b.id).first();
       check(current,'Ticket inexistente.',404);
       const reply=str(b.reply||'',2000);
-      await query('UPDATE inquiries SET status=?,quote=? WHERE id=?',b.status,str(b.quote,2000),b.id).run();
+      const quote=str(b.quote,2000);
+      if(b.before!==undefined){
+        const saved=await query('UPDATE inquiries SET status=?,quote=? WHERE id=? AND status=? AND quote=? RETURNING id',
+          b.status,quote,b.id,b.before,b.previousQuote).first();
+        check(saved,'El ticket cambió en otra ventana. Copiá tus notas y recargá antes de guardar.',409);
+      }else await query('UPDATE inquiries SET status=?,quote=? WHERE id=?',b.status,quote,b.id).run();
       if(reply||current.status!==b.status){
         const message=[current.status!==b.status?'Estado · '+b.status:'',reply].filter(Boolean).join('\n');
         await query('INSERT INTO ticket_events(ticket,created,body) VALUES (?,?,?)',b.id,now,message).run();
