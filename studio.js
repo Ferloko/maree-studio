@@ -533,10 +533,12 @@ mast.append(account);
 const gate=document.createElement('dialog');
 gate.id='studio-access';
 gate.setAttribute('aria-labelledby','access-heading');
-gate.innerHTML='<button class="close" aria-label="Cerrar">×</button><div class="access-content"><img src="assets/concha.svg" alt=""><h2 id="access-heading"></h2><div id="accountBody"></div><output role="status"></output></div>';
+gate.innerHTML='<button class="close" aria-label="Cerrar">×</button><div class="access-grid"><div class="access-photo" aria-hidden="true"><span class="wordmark"><span>mareé</span><small>Studio</small></span></div><div class="access-content"><img src="assets/concha.svg" alt=""><h2 id="access-heading"></h2><div id="accountBody"></div><output role="status"></output></div></div>';
 document.body.append(gate);
 const area=$('#accountBody'),feedback=gate.querySelector('output');
 gate.querySelector('.close').onclick=()=>gate.close();
+gate.addEventListener('close',()=>{area.replaceChildren();feedback.textContent=''});
+gate.addEventListener('click',e=>{if(e.target===gate)gate.close()});
 let pending=false,identity;
 const invite=document.createElement('button');
 invite.className='btn';
@@ -569,25 +571,26 @@ account.onclick=()=>openAccount(false);
 async function openAccount(requesting){
   pending=requesting;
   gate.showModal();
-  $('#access-heading').textContent='Mi cuenta';
+  $('#access-heading').textContent='Iniciar sesión';
   area.replaceChildren();feedback.textContent='Cargando…';
   try{
     await identify();
-    display(identity.signed?(identity.profile||identity.admin&&!pending?'home':'profile'):'login');
+    display(identity.signed?(identity.profile||identity.admin&&!pending?'home':'profile'):identity.setup?'register':'login');
   }catch{feedback.textContent='No se pudo abrir tu cuenta. Volvé a intentar.'}
 }
 function display(mode){
+  gate.scrollTop=0;gate.dataset.view=mode;
   feedback.textContent='';
   const local=identity.provider==='local',profile=identity.profile||{};
   const title={login:'Iniciar sesión',register:'Crear cuenta',profile:'Tus datos',password:'Cambiar contraseña',home:identity.admin?'4strid':'Mi cuenta'};
   $('#access-heading').textContent=title[mode];
   const back='<button data-view="home">Volver a mi cuenta</button>';
-  const exit=local?'<button data-view="logout">Cerrar sesión</button>':'<a target="_top" href="/signout-with-chatgpt?return_to=%2F">Cerrar sesión</a>';
+  const exit='<button data-view="logout">Cerrar sesión</button>';
   const fields='<label>Nombre y apellido<input name="name" autocomplete="name" maxlength="90" required value="'+esc(profile.name)+'"></label><label>Teléfono IC<input name="phone" type="tel" maxlength="40" required value="'+esc(profile.phone)+'"></label>';
   if(mode==='home'){
     area.innerHTML=(identity.admin?'<a class="btn" href="admin.html">Abrir panel del estudio</a>':'')+
       '<p>'+esc(profile.name)+'<br>'+esc(identity.email)+'</p><button data-view="profile">'+(profile.name?'Editar perfil':'Crear perfil')+'</button>'+
-      (local?'<button data-view="password">Cambiar contraseña</button>':'')+exit+
+      '<button data-view="password">Cambiar contraseña</button>'+exit+
       '<h3>Mis tickets</h3><div id="mine"></div><button data-view="request" class="btn">Nueva asesoría</button>';
     const list=$('#mine');
     if(profile.name)api('mine').then(rows=>{
@@ -596,30 +599,61 @@ function display(mode){
     return;
   }
   const prompt=pending?'<p>Ingresá o creá tu cuenta para solicitar una asesoría y seguir tu ticket.</p>':'';
-  if(!local&&mode==='login'){
+  if(!local&&!identity.verified&&mode==='login'){
     const url=new URL(location.href);
     if(pending)url.searchParams.set('asesoria','1');else url.searchParams.set('cuenta','1');
     area.innerHTML=prompt+'<a class="btn" target="_top" href="/signin-with-chatgpt?return_to='+encodeURIComponent(url.pathname+url.search)+'">Continuar con ChatGPT</a><p>Si es tu primera visita, podrás crear tu perfil al entrar.</p>';
     return;
   }
   const register=mode==='register',change=mode==='password',edit=mode==='profile';
-  area.innerHTML=(edit?'<p>Estos datos identificarán tus solicitudes.</p>':prompt)+'<form method="post">'+
-    (register||edit?fields:'')+
-    (edit||change?'':'<label>'+(register?'Correo electrónico':'Correo o usuario')+'<input name="login" type="'+(register?'email':'text')+'" autocomplete="username" maxlength="160" required></label>')+
-    (edit?'':'<label>'+(change?'Contraseña actual':'Contraseña')+'<input name="password" type="password" autocomplete="'+(register?'new':'current')+'-password" minlength="12" maxlength="256" placeholder="Mínimo 12 caracteres" required></label>')+
-    (change?'<label>Nueva contraseña<input type="password" name="next" minlength="16" maxlength="256" autocomplete="new-password" placeholder="Mínimo 16 caracteres" required></label>':'')+
-    '<button class="btn">'+(edit?'Guardar y continuar':title[mode])+'</button></form>'+
-    (change||edit?back:register?'<button data-view="login">Ya tengo cuenta</button>':'<button data-view="register">Crear cuenta</button>');
+  const activate=register&&identity.owner;
+  const minimum=activate?16:12;
+  const label=activate?'Crear contraseña y entrar':edit?'Guardar y continuar':change?'Guardar contraseña':title[mode];
+  if(activate)$('#access-heading').textContent='Iniciar sesión';
+  const passwordField=(name,caption,autocomplete,min)=>`<label>${caption}
+    <span class="secret-field"><input type="password" name="${name}" autocomplete="${autocomplete}" minlength="${min}" maxlength="256" required placeholder="${autocomplete==='new-password'?'Mínimo '+min+' caracteres':'Tu contraseña'}">
+    <button type="button" class="reveal-secret" aria-label="Mostrar contraseña" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></span></label>`;
+  const help=activate?'<p>Primera visita de 4strid. Elegí una contraseña exclusiva para Mareé Studio.</p>':
+    edit?'<p>Estos datos identificarán tus solicitudes.</p>':
+    register&&!local?'<p>Usá el correo vinculado a tu cuenta de ChatGPT y una contraseña nueva para Mareé.</p>':
+    pending?prompt:'';
+  const login=edit||change?'':identity.owner?
+    '<label>Usuario<input name="login" value="4strid" autocomplete="username" '+(activate?'readonly':'required')+'></label>':
+    '<label>'+(register?'Correo electrónico':'Correo o usuario')+'<input name="login" type="'+(register?'email':'text')+'" autocomplete="username" maxlength="160" placeholder="'+(register?'nombre@correo.com':'Tu correo o usuario')+'" required></label>';
+  const secondary=change||edit?back:identity.owner?'':register?'<button data-view="login">Ya tengo cuenta · Iniciar sesión</button>':'<button data-view="register">¿Primera visita? Crear cuenta</button>';
+  area.innerHTML=help+'<form method="post">'+login+
+    ((register&&!activate)||edit?fields:'')+
+    (edit?'':passwordField('password',change?'Contraseña actual':register?'Nueva contraseña':'Contraseña',register?'new-password':'current-password',minimum))+
+    (change?passwordField('next','Nueva contraseña','new-password',16):'')+
+    (register||change?passwordField('confirmation','Confirmar contraseña','new-password',change?16:minimum):'')+
+    '<button class="btn" type="submit">'+label+'</button></form>'+secondary;
+  for(const toggle of area.querySelectorAll('.reveal-secret')){
+    toggle.onclick=()=>{
+      const input=toggle.previousElementSibling,show=input.type==='password';
+      input.type=show?'text':'password';
+      toggle.setAttribute('aria-pressed',String(show));
+      toggle.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');
+    };
+  }
   area.querySelector('form').onsubmit=async e=>{
     e.preventDefault();
     const data=Object.fromEntries(new FormData(e.target));
+    if((register||change)&&data.confirmation!==(change?data.next:data.password)){
+      feedback.textContent='Las contraseñas no coinciden.';
+      e.target.elements.confirmation.focus();return;
+    }
+    delete data.confirmation;
     if(change)data.login=identity.admin?'4strid':identity.email;
-    const submit=e.target.querySelector('button');
+    const submit=e.target.querySelector('[type=submit]');
     submit.disabled=true;
+    feedback.textContent='';
     try{
       await api(mode,data);
       await identify();
+      if(!identity.signed)throw Error('No se pudo verificar tu acceso. Intentá otra vez.');
       if(pending&&identity.profile){gate.close();await beginRequest()}
+      else if(pending)display('profile');
+      else if(identity.admin&&!change&&!edit)location.assign('admin.html');
       else{display('home');if(change)feedback.textContent='Contraseña actualizada.'}
     }catch(err){feedback.textContent=err.message}
     finally{submit.disabled=false}
@@ -627,9 +661,9 @@ function display(mode){
 }
 area.onclick=async e=>{
   const mode=e.target.dataset.view;
-  if(!mode)return;
+  if(!mode||e.target===gate)return;
   if(mode==='logout'){
-    try{await api('logout',{});location.replace('index.html')}catch(err){feedback.textContent=err.message}
+    try{await api('logout',{});location.replace('index.html?cuenta=1')}catch(err){feedback.textContent=err.message}
   }else if(mode==='request'){gate.close();beginRequest()}
   else display(mode);
 };

@@ -502,3 +502,33 @@ footer span{width:100%}
 #mine details p{margin:12px 0}
 #studio-access output{display:block;color:#923c28;margin-top:12px}
 .site [hidden]{display:none!important}
+
+/* Account dialog */
+.site #studio-access{width:min(890px,94vw);max-height:92dvh;padding:0;background:#fbfaf6}
+#studio-access .close{position:absolute;top:14px;right:14px;margin:0;width:36px;height:36px;font-size:24px;color:#344438;background:#fbfaf6;box-shadow:none}
+.access-grid{display:grid;grid-template-columns:40% minmax(0,1fr);min-height:min(530px,88dvh)}
+.access-photo{background:linear-gradient(0deg,#19181180,transparent 56%),url('assets/salon.webp') 54% 50%/cover;display:grid;align-items:end;padding:0 22px 48px;color:white}
+.access-photo .wordmark span{font-size:46px}
+.access-content{align-self:center;min-width:0;padding:48px clamp(30px,5vw,72px) 42px}
+.access-content>img{width:38px;height:38px;margin:0 auto 12px}
+#access-heading{font-size:clamp(36px,4vw,50px);margin-bottom:22px}
+#accountBody>p{font-size:14px;line-height:1.55;color:#60695f}
+#accountBody label{display:block;font:500 14px/1.4 'DM Sans',sans-serif;color:#374339}
+#accountBody input{background:#fff;border:1px solid #d3d5cd;padding:12px 14px;border-radius:5px;margin-top:7px;height:49px}
+#accountBody input:read-only{background:#f0f0e9}
+#accountBody input:focus{outline:2px solid #617462;outline-offset:1px}
+#accountBody .secret-field{position:relative;display:block}
+#accountBody .secret-field input{padding-right:50px}
+.reveal-secret{position:absolute;inset:0 0 0 auto;width:46px;display:grid;place-items:center;color:#526351}
+.reveal-secret[aria-pressed=false] .slash{display:none}
+.site #accountBody .btn{border-radius:5px;font-size:12px;letter-spacing:.115em;margin-top:4px;min-height:51px}
+.site #accountBody .btn:hover{background:#304134;translate:none}
+#accountBody button:disabled{opacity:.6}
+#studio-access output:empty{display:none}
+@media(max-width:700px){
+  .site #studio-access{width:min(94vw,455px)}
+  .access-grid{display:block;min-height:0}
+  .access-photo{display:none}
+  .access-content{padding:42px 24px 32px}
+  #access-heading{font-size:38px;margin-bottom:15px}
+}
