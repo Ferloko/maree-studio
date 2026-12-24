@@ -168,7 +168,7 @@ export async function handle(request,{db,bucket,admin,user,provider}){
         const eventId=Number(url.searchParams.get('event')||0);
         check([cursor,eventId].every(n=>Number.isSafeInteger(n)&&n>=0));
         const events=await all('SELECT id,body,created FROM ticket_events WHERE ticket=? AND id>? ORDER BY id',ticket,eventId);
-        const messages=await all('SELECT id,author,created,body,photos FROM ticket_messages WHERE ticket=? AND id>? ORDER BY id',ticket,cursor);
+        const messages=await all('SELECT id,author,created,body,photos,reply_to AS replyTo FROM ticket_messages WHERE ticket=? AND id>? ORDER BY id',ticket,cursor);
         const {accountId,...details}=info;
         return json({id:ticket,status:row.status,created:row.created,admin:!!admin,
           ...(admin?{quote:row.quote}:{}),info:details,events,
@@ -192,8 +192,15 @@ export async function handle(request,{db,bucket,admin,user,provider}){
             const matches=await query('SELECT count(*) AS n FROM media WHERE kind=? AND id IN (SELECT value FROM json_each(?))',kind,JSON.stringify(photos)).first();
             check(matches.n===photos.length,'Foto no disponible.',404);
           }
-          const record=await query('INSERT INTO ticket_messages(ticket,author,created,body,photos) VALUES (?,?,?,?,?) RETURNING id',
-            ticket,author,now,message,JSON.stringify(photos)).first();
+          const reply=b.replyTo??null;
+          if(reply!==null&&reply!=='request'){
+            check(typeof reply==='string'&&/^(message|event)-[0-9]{1,15}$/.test(reply),'Respuesta inválida.');
+            const [kind,n]=reply.split('-');
+            const table=kind==='message'?'ticket_messages':'ticket_events';
+            check(await query('SELECT id FROM '+table+' WHERE ticket=? AND id=?',ticket,Number(n)).first(),'Mensaje no disponible.',404);
+          }
+          const record=await query('INSERT INTO ticket_messages(ticket,author,created,body,photos,reply_to) VALUES (?,?,?,?,?,?) RETURNING id',
+            ticket,author,now,message,JSON.stringify(photos),reply).first();
           return json({id:record.id},201);
         }
       }

@@ -12,6 +12,8 @@ const password=process.env.MAREE_ADMIN_PASSWORD;
 mkdirSync(dir,{recursive:true,mode:0o700});
 const sqlite=new DatabaseSync(dir+'/maree.sqlite');
 sqlite.exec(readFileSync(root+'schema.sql','utf8').replaceAll('CREATE TABLE ','CREATE TABLE IF NOT EXISTS '));
+if(!sqlite.prepare('PRAGMA table_info(ticket_messages)').all().some(c=>c.name==='reply_to'))
+  sqlite.exec('ALTER TABLE ticket_messages ADD COLUMN reply_to TEXT');
 const auth=await accounts(sqlite,password);
 const db={prepare(sql){
   const statement=sqlite.prepare(sql);

@@ -1,4 +1,4 @@
-import {withAlbum,copyFields,defaults,esc,api,formatDate} from './maree-data.js';
+import {linkPicker,withAlbum,copyFields,defaults,esc,api,formatDate} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const page=document.body.dataset.page;
 document.addEventListener('error',event=>{
@@ -229,6 +229,27 @@ const slot=consult.querySelector('.request-body');
 const direct=$('#directForm');
 (direct||slot).insertAdjacentHTML('beforeend',formMarkup);
 const form=$('#inquiry');
+const uploadField=form.elements.photos;
+const addLink=document.createElement('button');
+addLink.type='button';addLink.className='link-add wide';addLink.textContent='Añadir foto por enlace';
+uploadField.closest('label').after(addLink);
+const fileList=document.createElement('div');fileList.className='wide';addLink.after(fileList);
+function setPhotos(files){
+  const dt=new DataTransfer();fileList.replaceChildren();
+  files.forEach((file,index)=>{
+    dt.items.add(file);
+    const remove=document.createElement('button');remove.type='button';
+    remove.textContent=file.name+' ×';remove.className='link-add';
+    remove.onclick=()=>setPhotos(files.filter((_,i)=>i!==index));fileList.append(remove);
+  });
+  uploadField.files=dt.files;
+}
+uploadField.onchange=()=>setPhotos([...uploadField.files]);
+form.addEventListener('reset',()=>fileList.replaceChildren());
+linkPicker(addLink,file=>{
+  if(uploadField.files.length>=3)throw Error('Podés adjuntar hasta tres fotos.');
+  setPhotos([...uploadField.files,file]);
+});
 const serviceField=form.elements.service;
 for(const s of defaults.services)serviceField.add(new Option(s.name,s.name));
 let previousPrompt='',firstLoad=true;
@@ -249,7 +270,7 @@ document.addEventListener('click',e=>{
   e.preventDefault();
   const params=new URL(link.href).searchParams;
   if(link.closest('.story'))params.set('referencia','Me interesa una propuesta inspirada en «'+$('#title').textContent+'». ');
-  if(!form.querySelector('button').disabled){
+  if(!form.querySelector('[type=submit]').disabled){
     form.querySelector('output').textContent='';
     preset(params);
   }
@@ -486,7 +507,7 @@ window.addEventListener('focus',refresh);
 if('BroadcastChannel' in window)new BroadcastChannel('maree-v2').onmessage=refresh;
 form.onsubmit=async e=>{
   e.preventDefault();
-  const output=form.querySelector('output'),button=form.querySelector('button');
+  const output=form.querySelector('output'),button=form.querySelector('[type=submit]');
   const body=new FormData(form);
   const photos=body.getAll('photos').filter(f=>f.size);
   body.delete('photos');
@@ -559,7 +580,16 @@ async function identify(){
     form.hidden=!identity.profile;
   }
 }
+const staticHost=location.hostname.endsWith('.vercel.app');
+const liveStudio='https://maree-studio.candidshark26.chatgpt.site/';
 async function beginRequest(){
+  if(staticHost){
+    const target=new URL('contacto.html',liveStudio);
+    if(serviceField.value)target.searchParams.set('servicio',serviceField.value);
+    if(previousPrompt)target.searchParams.set('referencia',previousPrompt);
+    location.assign(target.href);
+    return;
+  }
   pending=true;
   try{
     await identify();
@@ -572,6 +602,13 @@ async function beginRequest(){
 }
 account.onclick=()=>openAccount(false);
 async function openAccount(requesting,signup=false){
+  if(staticHost){
+    const target=new URL(liveStudio);
+    target.searchParams.set(signup?'registro':'cuenta','1');
+    if(returnTicket)target.searchParams.set('ticket',resumeId);
+    location.assign(target.href);
+    return;
+  }
   pending=requesting;
   gate.showModal();
   $('#access-heading').textContent='Iniciar sesión';
@@ -710,4 +747,4 @@ if(resume.searchParams.has('asesoria')){
 }else if(resume.searchParams.has('registro')){
   resume.searchParams.delete('registro');history.replaceState(null,'',resume);openAccount(false,true);
 }else if(resume.searchParams.has('cuenta')){resume.searchParams.delete('cuenta');history.replaceState(null,'',resume);openAccount(false)}else if(direct)beginRequest();
-else identify().catch(()=>{});
+else if(!staticHost)identify().catch(()=>{});

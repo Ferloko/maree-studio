@@ -66,6 +66,19 @@ function build(t){
   }
   entry({author:info.internal?'studio':'client',body:info.message,photos:info.photos,created:t.created});
 }
+let replyTo=null;
+const originals=new Map();
+const quoteBar=document.createElement('div');
+quoteBar.className='quote';quoteBar.hidden=true;$('composer').prepend(quoteBar);
+function selectReply(key){
+  replyTo=key;quoteBar.replaceChildren();quoteBar.hidden=!key;
+  if(!key)return;
+  node(quoteBar,'span','',originals.get(key).text);
+  const cancel=node(quoteBar,'button','','×');cancel.type='button';
+  cancel.setAttribute('aria-label','Cancelar respuesta');
+  cancel.onclick=()=>selectReply(null);
+  $('draft').focus();bottom();
+}
 function entry(item){
   const studio=item.author==='studio';
   const name=studio?'Astrid · Mareé Studio':ticket.info.name;
@@ -77,6 +90,17 @@ function entry(item){
   const main=node(el,'div'),line=node(main,'div','byline');
   node(line,'strong','',name);
   node(line,'time','',timestamp(item.created)).dateTime=item.created;
+  const key=item.id?(item.event?'event-':'message-')+item.id:'request';
+  originals.set(key,{el,text:name+' · '+(item.body||'Fotografía').slice(0,120)});
+  const respond=node(line,'button','respond','Responder');
+  respond.onclick=()=>selectReply(key);
+  if(item.replyTo){
+    const quote=node(main,'button','quote',originals.get(item.replyTo)?.text||'Ver mensaje original');
+    quote.onclick=()=>{
+      const ref=originals.get(item.replyTo);
+      if(ref){ref.el.scrollIntoView({block:'center'});ref.el.animate([{background:'#e3ebdf'},{background:'transparent'}],1200)}
+    };
+  }
   if(item.body)node(main,'p','',item.body);
   if(item.photos?.length){
     const grid=node(main,'div','gallery');
@@ -241,6 +265,13 @@ function previews(){
   });
   updateSend();
 }
+const addUrl=document.createElement('button');
+addUrl.type='button';addUrl.textContent='Por enlace';addUrl.className='link-add';
+$('attach').after(addUrl);
+data.linkPicker(addUrl,file=>{
+  if(queue.length>=6)throw Error('Hasta seis fotos por mensaje.');
+  queue.push({file,url:URL.createObjectURL(file)});previews();warn('');
+});
 $('attach').onclick=()=>$('files').click();
 $('files').onchange=()=>{
   const files=Array.from($('files').files);
@@ -267,7 +298,8 @@ $('composer').onsubmit=async e=>{
       if(!item.ref)item.ref=(await api(path+'/photos',item.file)).id;
     }
     warn('Enviando…');
-    await api(path+'/messages',{body:$('draft').value.trim(),photos:queue.map(item=>item.ref)});
+    await api(path+'/messages',{body:$('draft').value.trim(),photos:queue.map(item=>item.ref),replyTo});
+    selectReply(null);
     queue.forEach(item=>URL.revokeObjectURL(item.url));queue.length=0;
     $('draft').value='';previews();warn('');
     if(refreshing)await refreshing;

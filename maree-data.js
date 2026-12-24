@@ -99,3 +99,50 @@ export function withAlbum(data){
   return {...data,projects:[...data.projects,...brickSeries.filter(p=>!data.projects.some(q=>q.images.includes(p.images[0])))]};
 }
 defaults.projects.push(...brickSeries);
+
+// Import directly in the browser. Only the resulting file reaches the upload API.
+export async function photoFromLink(value){
+  let url;
+  try{url=new URL(value.trim())}catch{}
+  if(url?.protocol!=='https:'||url.username||url.password)throw Error('Pegá un enlace directo HTTPS a la foto.');
+  const limit=4194304;
+  const response=await fetch(url,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)}).catch(()=>null);
+  if(!response?.ok||!/^image\/(jpeg|png|webp)\b/i.test(response.headers.get('content-type')||''))
+    throw Error('No se pudo importar. Usá un enlace directo que permita la descarga o subí un archivo JPG, PNG o WebP.');
+  const reader=response.body.getReader(),parts=[];
+  let size=0;
+  while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    size+=value.length;
+    if(size>limit){await reader.cancel();throw Error('La imagen supera los 4 MB.')}
+    parts.push(value);
+  }
+  const type=response.headers.get('content-type').split(';')[0].toLowerCase();
+  const file=new File(parts,'foto.'+type.split('/')[1],{type});
+  const image=await createImageBitmap(file).catch(()=>null);
+  if(!image)throw Error('No se pudo leer la imagen. Probá con otro archivo.');
+  image.close();
+  return file;
+}
+export function linkPicker(anchor,accept){
+  const box=document.createElement('div');
+  box.className='photo-link-box';
+  box.innerHTML='<form><h3>Foto por enlace</h3><label>Enlace directo de la imagen<input type="url" placeholder="https://…" required></label><p>JPG, PNG o WebP · Hasta 4 MB</p><div role="status"></div><footer><button type="button">Cancelar</button><button type="submit">Añadir foto</button></footer></form>';
+  const dialog=document.createElement('dialog');dialog.className='link-window';dialog.append(box);
+  document.body.append(dialog);
+  const input=box.querySelector('input'),output=box.querySelector('[role=status]'),submit=box.querySelector('[type=submit]');
+  anchor.onclick=()=>{input.value='';output.textContent='';dialog.showModal();input.focus()};
+  box.querySelector('[type=button]').onclick=()=>dialog.close();
+  let attempt=0;
+  dialog.onclose=()=>{attempt++;submit.disabled=false};
+  box.querySelector('form').onsubmit=async e=>{
+    e.preventDefault();
+    const current=++attempt;submit.disabled=true;output.textContent='Importando…';
+    try{
+      const file=await photoFromLink(input.value);
+      if(dialog.open&&current===attempt){await accept(file);dialog.close()}
+    }catch(err){if(current===attempt)output.textContent=err.message}
+    finally{if(current===attempt)submit.disabled=false}
+  };
+}

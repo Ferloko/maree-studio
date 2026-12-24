@@ -578,3 +578,12 @@ footer span{width:100%}
  .ticket-link .ticket-badge{grid-row:3;grid-column:1;justify-self:start}
  .ticket-link svg{grid-column:2;grid-row:1/4}
 }
+dialog.link-window{width:min(430px,92vw);background:#fbfaf6;color:#35453a;border-radius:14px;padding:0;margin:auto;height:auto}
+.photo-link-box form{display:grid;grid-template-columns:100%;padding:26px;gap:12px;text-align:left}
+.photo-link-box h3{font:500 32px var(--serif);margin:0}
+.photo-link-box input{width:100%;display:block;font-size:16px;padding:10px;border:1px solid #ddd;border-radius:6px;margin-top:7px;background:white}
+.photo-link-box p,.photo-link-box [role=status]{font-size:14px;margin:0}
+.photo-link-box [role=status]{color:#844827}
+.photo-link-box footer{display:flex;gap:12px;justify-content:flex-end;padding:0}
+.photo-link-box button,.link-add{font-size:14px;font-weight:500;border-radius:6px;padding:9px 13px;background:#e9ede5;color:#384c3d}
+.photo-link-box button[type=submit]{background:#3d5446;color:white}

@@ -1,4 +1,4 @@
-import {withAlbum,albumPhotos,copyFields,defaults,esc,api,stages} from './maree-data.js';
+import {linkPicker,withAlbum,albumPhotos,copyFields,defaults,esc,api,stages} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const panel=$('#panel'),save=$('#save'),picker=$('dialog');
 const tabs=['Resumen','Tickets','Proyectos','Diario','Portada y contacto','Historial','Paletas','Consejos','Servicios','Textos','Secciones','Identidad','Álbum'];
@@ -95,6 +95,13 @@ function library(fn){
   picker.showModal();
 }
 $('.close').onclick=()=>picker.close();
+const byLink=document.createElement('button');
+byLink.type='button';byLink.className='link-add';byLink.textContent='Añadir por enlace';
+$('#upload').closest('label').after(byLink);
+linkPicker(byLink,async file=>{
+  const src='api/media/'+(await api('upload',file)).id;
+  media.unshift(src);choose(src);picker.close();
+});
 $('#upload').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{

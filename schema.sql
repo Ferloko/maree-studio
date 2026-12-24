@@ -36,6 +36,7 @@ CREATE TABLE `ticket_messages` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`ticket` text NOT NULL,
 	`author` text NOT NULL,
+	`reply_to` text,
 	`created` text NOT NULL,
 	`body` text NOT NULL,
 	`photos` text NOT NULL

@@ -123,3 +123,9 @@
  .entry,.photo{animation:thread-in .27s ease-out both}
  @keyframes thread-in{from{opacity:0;transform:translateY(4px)}}
 }
+.respond{margin-left:auto;font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--pine)}
+.quote{display:flex;align-items:center;justify-content:space-between;gap:10px;border-left:3px solid #76917e;background:#edf1eb;color:#42574a;border-radius:4px;font-size:14px;text-align:left;padding:8px 12px;margin:7px 0;overflow-wrap:anywhere;max-height:80px;overflow:auto}
+.quote button{font-size:22px}
+.send-bar{flex-wrap:wrap;gap:4px}
+#send{margin-left:auto}
+@media(max-width:480px){#send,#attach,.send-bar .link-add{font-size:13px;padding:9px 7px}#attach svg{display:none}}
