@@ -2,13 +2,5 @@
   "framework": null,
   "buildCommand": "node build-static.mjs",
   "outputDirectory": "dist",
-  "redirects": [
-    { "source": "/admin.html", "destination": "https://maree-studio.candidshark26.chatgpt.site/admin.html", "permanent": false },
-    { "source": "/ticket.html", "destination": "https://maree-studio.candidshark26.chatgpt.site/ticket.html", "permanent": false },
-    { "source": "/contacto.html", "destination": "https://maree-studio.candidshark26.chatgpt.site/contacto.html", "permanent": false }
-  ],
-  "rewrites": [
-    { "source": "/api/site", "destination": "https://maree-studio.candidshark26.chatgpt.site/api/site" },
-    { "source": "/api/media/:id", "destination": "https://maree-studio.candidshark26.chatgpt.site/api/media/:id" }
-  ]
+  "rewrites": [{"source":"/api/:path*","destination":"https://znnoojwxplykxrtayfbk.supabase.co/functions/v1/maree/api/:path*"}]
 }

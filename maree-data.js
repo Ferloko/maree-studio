@@ -35,13 +35,16 @@ export const defaults = {
 export const stages=['Pendiente','En revisión','Aceptado','En desarrollo','Finalizado'];
 export const esc=(v='')=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const formatDate=d=>new Date(d).toLocaleDateString('es-AR',{day:'numeric',month:'short',year:'numeric'});
+export function unlockHeaders(){const key=globalThis.sessionStorage?.getItem("maree-key");return key?{"X-Maree-Session":key}:{}}
 export async function api(path,body,method=body?'POST':'GET'){
-  const headers={'Accept':'application/json'};
+  const headers={...unlockHeaders(),'Accept':'application/json'};
   if(body)headers['Content-Type']=body instanceof Blob?body.type:'application/json';
   const r=await fetch('./api/'+path,{method,headers,cache:'no-store',body:body instanceof Blob?body:JSON.stringify(body)});
   if(!r.headers.get('content-type')?.includes('application/json'))throw Error('El servidor del estudio no está conectado.');
   const data=await r.json();
   if(!r.ok)throw Error(data.error||'No se pudo completar la operación.');
+  if(data.key&&['login','register','password'].includes(path))sessionStorage.setItem('maree-key',data.key);
+  if(path==='logout')sessionStorage.removeItem('maree-key');
   return data;
 }
 

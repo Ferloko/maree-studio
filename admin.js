@@ -23,6 +23,7 @@ function changed(){
 window.addEventListener('beforeunload',e=>{if(dirty){draft();e.preventDefault();e.returnValue=true}});
 async function init(){
   try{
+    if(!(await api("account")).admin){location.replace("index.html?cuenta=1");return}
     const data=await api('admin');
     version=data.version;media=data.media.map(m=>'api/media/'+m.id);historyList=data.history;
     messages=await api('inquiries');

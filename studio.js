@@ -580,16 +580,7 @@ async function identify(){
     form.hidden=!identity.profile;
   }
 }
-const staticHost=location.hostname.endsWith('.vercel.app');
-const liveStudio='https://maree-studio.candidshark26.chatgpt.site/';
 async function beginRequest(){
-  if(staticHost){
-    const target=new URL('contacto.html',liveStudio);
-    if(serviceField.value)target.searchParams.set('servicio',serviceField.value);
-    if(previousPrompt)target.searchParams.set('referencia',previousPrompt);
-    location.assign(target.href);
-    return;
-  }
   pending=true;
   try{
     await identify();
@@ -601,14 +592,7 @@ async function beginRequest(){
   }catch{openAccount(true)}
 }
 account.onclick=()=>openAccount(false);
-async function openAccount(requesting,signup=false){
-  if(staticHost){
-    const target=new URL(liveStudio);
-    target.searchParams.set(signup?'registro':'cuenta','1');
-    if(returnTicket)target.searchParams.set('ticket',resumeId);
-    location.assign(target.href);
-    return;
-  }
+async function openAccount(requesting,signup=false,activating=false){
   pending=requesting;
   gate.showModal();
   $('#access-heading').textContent='Iniciar sesión';
@@ -617,15 +601,15 @@ async function openAccount(requesting,signup=false){
     await identify();
     if(identity.signed&&returnTicket){location.replace(returnTicket);return}
     if(identity.signed)display(identity.profile||identity.admin&&!pending?'home':'profile');
+    else if(activating)display("activate");
     else if(signup)display('register');
-    else if(identity.setup)display(identity.owner?'activate':'register');
     else display('login');
   }catch{feedback.textContent='No se pudo abrir tu cuenta. Volvé a intentar.'}
 }
 function display(mode){
   gate.scrollTop=0;gate.dataset.view=mode;
   feedback.textContent='';
-  const local=identity.provider==='local',profile=identity.profile||{};
+  const profile=identity.profile||{};
   const title={login:'Iniciar sesión',activate:'Activar el estudio',register:'Crear cuenta',profile:'Tus datos',password:'Cambiar contraseña',home:identity.admin?'4strid':'Mi cuenta'};
   $('#access-heading').textContent=title[mode];
   const back='<button data-view="home">Volver a mi cuenta</button>';
@@ -661,13 +645,7 @@ function display(mode){
     return;
   }
   const prompt=pending?'<p>Ingresá o creá tu cuenta para solicitar una asesoría y seguir tu ticket.</p>':'';
-  if(!local&&!identity.verified){
-    const url=new URL(location.href);
-    if(pending)url.searchParams.set('asesoria','1');else url.searchParams.set(mode==='register'?'registro':'cuenta','1');
-    area.innerHTML=prompt+'<a class="btn" target="_top" href="/signin-with-chatgpt?return_to='+encodeURIComponent(url.pathname+url.search)+'">Continuar con ChatGPT</a><p>Si es tu primera visita, podrás crear tu perfil al entrar.</p>';
-    return;
-  }
-  const activate=mode==='activate'&&identity.owner&&identity.setup;
+  const activate=mode==='activate';
   const register=mode==='register'||activate,change=mode==='password',edit=mode==='profile';
   const minimum=8;
   const label=activate?'Crear contraseña y entrar':edit?'Guardar y continuar':change?'Guardar contraseña':title[mode];
@@ -676,17 +654,15 @@ function display(mode){
     <button type="button" class="reveal-secret" aria-label="Mostrar contraseña" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></span></label>`;
   const help=activate?'<p>Primera visita de 4strid. Elegí una contraseña exclusiva para Mareé Studio.</p>':
     edit?'<p>Estos datos identificarán tus solicitudes.</p>':
-    register&&!local?'<p>Para solicitar asesorías, usá tu correo de ChatGPT y una contraseña nueva para Mareé.</p>':
     mode==='login'&&identity.owner&&!pending?'<p>Usá tu correo para ver tus asesorías o <strong>4strid</strong> para entrar al estudio.</p>':
     pending?prompt:'';
   const login=edit||change?'':activate?
-    '<label>Usuario<input name="login" value="4strid" autocomplete="username" readonly></label>':
+    '<label>Código de activación<input name="code" autocomplete="off" required maxlength="48"></label><label>Usuario<input name="login" value="4strid" autocomplete="username" readonly></label>':
     '<label>'+(register?'Correo electrónico':'Correo o usuario')+'<input name="login" type="'+(register?'email':'text')+'" autocomplete="username" maxlength="160" placeholder="'+(register?'nombre@correo.com':'Tu correo o usuario')+'" required></label>';
   const tabs=change||edit?'':'<div class="account-tabs" role="group" aria-label="Acceso a Mareé">'+
     '<button type="button" data-view="login" aria-pressed="'+(mode==='login')+'">Iniciar sesión</button>'+
     '<button type="button" data-view="register" aria-pressed="'+(mode==='register')+'">Crear cuenta</button></div>';
-  const secondary=change||edit?back:identity.owner&&identity.setup&&!activate?
-    '<button data-view="activate">Activar el estudio como 4strid</button>':'';
+  const secondary=change||edit?back:"";
   area.innerHTML=tabs+help+'<form method="post">'+login+
     ((register&&!activate)||edit?fields:'')+
     (edit?'':passwordField('password',change?'Contraseña actual':register?'Nueva contraseña':'Contraseña',register?'new-password':'current-password',minimum))+
@@ -742,9 +718,10 @@ area.onclick=async e=>{
 const resume=new URL(location.href);
 const resumeId=resume.searchParams.get('ticket')||'';
 const returnTicket=/^[a-f0-9-]{36}$/.test(resumeId)?'ticket.html?id='+resumeId:'';
+if(resume.searchParams.has("activar")){resume.searchParams.delete("activar");history.replaceState(null,"",resume);openAccount(false,false,true)}else
 if(resume.searchParams.has('asesoria')){
   resume.searchParams.delete('asesoria');history.replaceState(null,'',resume);beginRequest();
 }else if(resume.searchParams.has('registro')){
   resume.searchParams.delete('registro');history.replaceState(null,'',resume);openAccount(false,true);
 }else if(resume.searchParams.has('cuenta')){resume.searchParams.delete('cuenta');history.replaceState(null,'',resume);openAccount(false)}else if(direct)beginRequest();
-else if(!staticHost)identify().catch(()=>{});
+elseidentify().catch(()=>{});

@@ -1,12 +1,12 @@
 # Mareé Studio
 
-[Visitar el estudio](https://maree-studio.candidshark26.chatgpt.site) · [Solicitar una asesoría](https://maree-studio.candidshark26.chatgpt.site/?asesoria=1) · [Mi cuenta](https://maree-studio.candidshark26.chatgpt.site/?cuenta=1)
+[Visitar el estudio](https://mareest.vercel.app) · [Solicitar una asesoría](https://mareest.vercel.app/?asesoria=1) · [Mi cuenta](https://mareest.vercel.app/?cuenta=1)
 
 Portafolio de interiorismo de Astrid Williams en San Andreas. Inicio, Proyectos, Servicios, El estudio, Diario y Contacto tienen páginas propias. Cada proyecto abre una galería a pantalla completa.
 
 ## Acceso y asesorías
 
-El sitio publicado permite recorrer el portafolio sin iniciar sesión. Para crear una cuenta, verificá tu identidad con ChatGPT y completá el registro de Mareé con el mismo correo, nombre, teléfono IC y una contraseña propia de al menos ocho caracteres.
+El sitio publicado permite recorrer el portafolio sin iniciar sesión. Para crear una cuenta, ingresá un correo (sin verificación), nombre, teléfono IC y una contraseña propia de al menos ocho caracteres.
 
 En **Mi cuenta → Mis tickets**, cada solicitud abre su propia página. El cliente y Astrid pueden intercambiar mensajes y fotos. Se admiten tres fotos al enviar la solicitud y seis en cada mensaje posterior, de hasta 4 MB por imagen en JPG, PNG o WebP. La pestaña Fotos reúne los archivos del ticket. El enlace exige iniciar sesión y tener acceso a esa asesoría.
 
@@ -14,16 +14,20 @@ En **Tickets**, el estudio puede buscar, filtrar, mover solicitudes entre estado
 
 ## Gestión del contenido
 
-El panel publicado requiere la identidad propietaria y la contraseña de `4strid`. La cuenta de cliente del propietario se mantiene separada. Para cambiar la contraseña, abrí **Mi cuenta → ••• → Cambiar contraseña**.
+El panel requiere la cuenta exclusiva de `4strid`. Para cambiar la contraseña, abrí **Mi cuenta → ••• → Cambiar contraseña**.
 
 - **Proyectos** permite buscar y filtrar en galería o lista, ordenar las fichas y editar la portada, el texto y las fotos de cada espacio.
 - **Editar sitio** reúne portada, textos, secciones, identidad, servicios, consejos y paletas. La serie nocturna usa imágenes alojadas en Imgur. Se pueden reemplazar en Proyectos.
 - **Guardar sitio** publica los cambios de contenido. El historial permite recuperar versiones y exportar o importar contenido JSON. La exportación excluye los archivos y las consultas.
 - Los tickets y mensajes se guardan independientemente de los cambios de contenido.
 
+## Producción
+
+Vercel sirve dist y reenvía /api a la función maree. Para desplegar la función, empaquetá backend/index.js junto a api.mjs en el mismo directorio. La función valida sus propias sesiones de 12 horas por pestaña. En una instalación nueva ejecutá backend/schema.sql en una transacción y añadí el correo reservado en maree.settings en minúsculas. El código privado de maree.activation se consume en /?activar=1 al elegir la contraseña. El bucket privado se crea con la primera carga.
+
 ## Ejecutar el repositorio
 
-Usá Node.js 24 o posterior. El servidor local utiliza SQLite y archivos locales. Los datos y las contraseñas son independientes del sitio publicado, que utiliza D1, R2 y la identidad de ChatGPT. El servidor de este repositorio usa registro local por correo sin verificación externa. GitHub Pages por sí solo no ejecuta la API.
+Usá Node.js 24 o posterior. El servidor local utiliza SQLite y archivos locales. Los datos y las contraseñas son independientes del sitio publicado, que utiliza PostgreSQL y Storage en Supabase. El servidor de este repositorio usa registro local por correo sin verificación externa. GitHub Pages por sí solo no ejecuta la API.
 
 Definí `MAREE_ADMIN_PASSWORD` al iniciar por primera vez para crear la cuenta local `4strid`. Esta variable no reemplaza una contraseña existente. No guardes credenciales en el repositorio.
 
@@ -47,3 +51,4 @@ Abrí [el servidor local](http://127.0.0.1:3000). Ejecutá `npm test` para verif
 ## Historial
 
 El punto de restauración `checkpoint/2026-12-20-original` conserva el código original en `e373f2b59a96568501c4621bc1ec5f22dfcfaccf`. Las versiones antiguas que usaban IndexedDB conservan sus datos en el navegador de origen. Git no incluye esos datos.
+
