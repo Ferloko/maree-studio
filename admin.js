@@ -1,4 +1,4 @@
-import {linkPicker,withAlbum,albumPhotos,copyFields,defaults,esc,api,stages} from './maree-data.js';
+import {withAlbum,albumPhotos,copyFields,defaults,esc,api,stages} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const panel=$('#panel'),save=$('#save'),picker=$('dialog');
 const tabs=['Resumen','Tickets','Proyectos','Diario','Portada y contacto','Historial','Paletas','Consejos','Servicios','Textos','Secciones','Identidad','Álbum'];
@@ -71,6 +71,7 @@ function field(parent,obj,key,label,kind='text'){
   wrap.textContent=label;
   const el=document.createElement(kind==='area'?'textarea':'input');
   if(kind==='area'){el.rows=5;wrap.className='wide'}else el.type=kind;
+  if(kind==="email")el.placeholder="nombre@sanmail.com";
   if(kind==='checkbox'){el.checked=obj[key];wrap.prepend(el)}
   else{
     el.value=kind==='datetime-local'?new Date(new Date(obj[key])-new Date(obj[key]).getTimezoneOffset()*60000).toISOString().slice(0,16):obj[key]||'';
@@ -96,17 +97,9 @@ function library(fn){
   picker.showModal();
 }
 $('.close').onclick=()=>picker.close();
-const byLink=document.createElement('button');
-byLink.type='button';byLink.className='link-add';byLink.textContent='Añadir por enlace';
-$('#upload').closest('label').after(byLink);
-linkPicker(byLink,async file=>{
-  const src='api/media/'+(await api('upload',file)).id;
-  media.unshift(src);choose(src);picker.close();
-});
 $('#upload').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
   try{
-    if(f.size>4194304)throw Error('La foto supera los 4 MB.');
     $('#feedback').textContent='Subiendo imagen…';
     const src='api/media/'+(await api('upload',f)).id;media.unshift(src);choose(src);picker.close();
   }catch(err){$('#feedback').textContent=err.message}
@@ -583,7 +576,7 @@ const number=m=>'#'+m.id.slice(0,8).toUpperCase();
 const activity=m=>m.updated||m.created;
 const service=m=>m.info.service||m.info.type||'Asesoría';
 function matches(m,f){
-  return !f||(f==='active'?stages.slice(1,4).includes(m.status):m.status===f);
+  return !f?m.status!==stages[4]:(f==='active'?stages.slice(1,4).includes(m.status):m.status===f);
 }
 function tag(parent,status){
   const badge=element('span','status-tag',parent);
@@ -597,7 +590,7 @@ function newTicket(status=stages[0]){
     <p>Registrá una consulta externa. Solo el estudio verá este ticket.</p></div>
     <label>Nombre y apellido<input name="name" required maxlength="90" autocomplete="off"></label>
     <label>Teléfono IC<input name="phone" type="tel" required maxlength="40" autocomplete="off"></label>
-    <label class="wide">Correo opcional<input name="email" type="email" maxlength="160" autocomplete="off"></label>
+    <label class="wide">Sanmail opcional<input name="email" placeholder="nombre@sanmail.com" type="email" maxlength="160" autocomplete="off"></label>
     <label>Servicio<input name="service" list="studio-services" required maxlength="70" placeholder="Elegir o escribir"><datalist id="studio-services"></datalist></label>
     <label>Estado<select name="status"></select></label>
     <label class="wide">Solicitud<textarea name="message" required maxlength="3000" rows="4" placeholder="¿Qué necesita el cliente?"></textarea></label>
@@ -709,7 +702,7 @@ function inbox(parent){
   const filters=element('div','ticket-filters',bar);
   const tools=element('div','db-controls',bar);
   const search=element('input','find-ticket',space);
-  search.type='search';search.placeholder='Buscar por cliente, correo, servicio o número de ticket';
+  search.type='search';search.placeholder='Buscar por cliente, Sanmail, servicio o número de ticket';
   search.setAttribute('aria-label','Buscar tickets');search.value=searchTerm;search.hidden=!searchTerm;
   const find=control('search','Buscar tickets',()=>{
     search.hidden=!search.hidden;
@@ -735,7 +728,7 @@ function inbox(parent){
   const total=element('span','',bottom);total.setAttribute('role','status');
   if(tab===0)bottom.append(control('right','Ver todos los tickets',async()=>{filter=searchTerm='';await navigate(1)},true));
   else if(messages.length)bottom.append(control('link','Copiar enlace de asesoría',copyLink,true));
-  const options=[['','Todos'],[stages[0],'Pendientes'],['active','En curso'],[stages[4],'Finalizados']];
+  const options=[['','Abiertos'],[stages[0],'Pendientes'],['active','En curso'],[stages[4],'Archivo']];
   if(tab)options.splice(2,1,...stages.slice(1,4).map(s=>[s,s]));
   if(!options.some(([value])=>filter===value))filter='';
   const buttons=options.map(([key,name])=>{
@@ -912,7 +905,7 @@ function show(index){
   else if(tab===3)journalEditor();
   else if(tab===4){
     const card=element('article'),fields=element('div','fields',card);
-    for(const args of [['brand','Nombre del estudio'],['tagline','Título de inicio'],['intro','Introducción','area'],['aboutTitle','Título de presentación'],['aboutText','Sobre Astrid','area'],['email','Correo','email'],['facebook','Facebrowser','url']])field(fields,content,...args);
+    for(const args of [['brand','Nombre del estudio'],['tagline','Título de inicio'],['intro','Introducción','area'],['aboutTitle','Título de presentación'],['aboutText','Sobre Astrid','area'],['email','Sanmail','email'],['facebook','Facebrowser','url']])field(fields,content,...args);
     element('h3','',card).textContent='Foto de portada';gallery(card,content,'cover');
     element('h3','',card).textContent='Retrato del estudio';gallery(card,content,'heroImage');
   }else if(tab===5)history();
@@ -978,7 +971,7 @@ function difference(a,b){
   return a.reduce((sum,x,i)=>sum+Math.abs(x-b[i]),0)/2;
 }
 async function readPhoto(file){
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>4194304)throw Error('Usá JPG, PNG o WebP de hasta 4 MB.');
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>26214400)throw Error('Usá JPG, PNG o WebP de hasta 25 MB.');
   const bitmap=await createImageBitmap(file);
   const canvas=document.createElement('canvas');
   canvas.width=32;canvas.height=24;
@@ -1004,7 +997,7 @@ function albumEditor(){
     let errors=0;
     for(const f of files){try{await readPhoto(f)}catch{errors++}}
     working=false;if(tab===12)show(12);
-    notify(errors?errors+' archivos no se pudieron leer. Usá JPG, PNG o WebP de hasta 4 MB.':'Revisá los grupos antes de subir las fotos.',!!errors);
+    notify(errors?errors+' archivos no se pudieron leer. Usá JPG, PNG o WebP de hasta 25 MB.':'Revisá los grupos antes de subir las fotos.',!!errors);
   };
   const groups=[...new Set(albumFiles.map(p=>p.group))];
   for(const group of groups){

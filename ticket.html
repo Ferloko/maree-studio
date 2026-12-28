@@ -9,11 +9,12 @@
 <link rel="icon" href="assets/concha.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="ticket.css">
+<style>@view-transition{navigation:auto}</style>
 <script type="module" src="ticket.js"></script>
 </head>
 <body class="conversation">
 <div class="thread-top">
-  <a href="index.html?cuenta=1" id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Mis tickets</span></a>
+  <a href="perfil.html" id="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span>Mis tickets</span></a>
   <a class="logo" href="index.html"><img src="assets/concha.svg" alt=""><span>Mareé<small>Studio</small></span></a>
   <div class="thread-tools">
     <div id="siblings" hidden></div>
@@ -42,6 +43,7 @@
       <button id="photos" aria-pressed="false">Fotos <span id="count">0</span></button>
       <button id="reload" title="Actualizar conversación" aria-label="Actualizar conversación"><svg viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg></button>
     </div>
+    <div id="peer" hidden><span class="person"></span><strong></strong><span class="activity"></span></div>
     <div id="flow" role="log" aria-label="Mensajes" tabindex="0"></div>
     <div id="album" hidden></div>
     <button id="unread" hidden>Ver mensajes nuevos</button>
@@ -51,7 +53,7 @@
       <textarea id="draft" aria-label="Mensaje" rows="2" maxlength="3000" placeholder="Escribí un mensaje para Astrid…"></textarea>
       <div class="send-bar">
         <input id="files" hidden type="file" accept="image/png,image/jpeg,image/webp" multiple>
-        <button type="button" id="attach" title="Hasta seis fotos JPG, PNG o WebP de 4 MB cada una"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 19 5-5 3 3 5-6 4 5"/></svg>Adjuntar fotos</button>
+        <button type="button" id="attach" title="Hasta seis fotos JPG, PNG o WebP de 25 MB cada una"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 19 5-5 3 3 5-6 4 5"/></svg>Adjuntar fotos</button>
         <button type="submit" id="send" disabled>Enviar</button>
       </div>
     </form>

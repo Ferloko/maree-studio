@@ -28,11 +28,8 @@ function adapter(tx){
   return {prepare(statement){
     let args=[],i=0;
     const q=statement.replaceAll("json_extract(i.info,'$.accountId')","(i.info::jsonb->>'accountId')")
-      .replace('json_each(m.photos) p','jsonb_array_elements_text(m.photos::jsonb) p(value)')
-      .replace('json_each(?)','jsonb_array_elements_text(?::jsonb) AS p(value)')
-      .replace('count(*) AS n','count(*)::integer AS n').replace('AS replyTo','AS "replyTo"')
-      .replaceAll('COALESCE(updated,i.created)','updated DESC NULLS LAST,i.created')
-      .replaceAll('updated DESC NULLS LAST,i.created DESC','greatest(i.created,(SELECT max(created) FROM ticket_messages WHERE ticket=i.id)) DESC')
+      .replace('AS replyTo','AS "replyTo"')
+      .replaceAll("COALESCE(updated,i.created) DESC","greatest(i.created,(SELECT max(created) FROM ticket_messages WHERE ticket=i.id)) DESC")
       .replaceAll('?',()=>'$'+(++i));
     const run=()=>tx.unsafe(q,args);
     return {bind(...values){args=values;return this},run,first:async()=>(await run())[0],all:async()=>({results:await run()})};
@@ -87,7 +84,7 @@ async function accounts(tx,req,route,user,token,owner){
   await tx`delete from throttles where key=${login} or until_at<now()`;
   await tx`delete from sessions where expires<=${now}`;
   const key=crypto.randomUUID()+crypto.randomUUID();
-  await tx`insert into sessions values(${await digest(key)},${id},${now+43200000})`;
+  await tx`insert into sessions values(${await digest(key)},${id},${now+2592000000})`;
   return json({key});
 }
 Deno.serve(async req=>{

@@ -35,16 +35,14 @@ export const defaults = {
 export const stages=['Pendiente','En revisión','Aceptado','En desarrollo','Finalizado'];
 export const esc=(v='')=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const formatDate=d=>new Date(d).toLocaleDateString('es-AR',{day:'numeric',month:'short',year:'numeric'});
-export function unlockHeaders(){const key=globalThis.sessionStorage?.getItem("maree-key");return key?{"X-Maree-Session":key}:{}}
 export async function api(path,body,method=body?'POST':'GET'){
-  const headers={...unlockHeaders(),'Accept':'application/json'};
+  if(body instanceof Blob)body=await photoWebP(body,path==="avatar"?512:2400);
+  const headers={'Accept':'application/json'};
   if(body)headers['Content-Type']=body instanceof Blob?body.type:'application/json';
   const r=await fetch('./api/'+path,{method,headers,cache:'no-store',body:body instanceof Blob?body:JSON.stringify(body)});
   if(!r.headers.get('content-type')?.includes('application/json'))throw Error('El servidor del estudio no está conectado.');
   const data=await r.json();
   if(!r.ok)throw Error(data.error||'No se pudo completar la operación.');
-  if(data.key&&['login','register','password'].includes(path))sessionStorage.setItem('maree-key',data.key);
-  if(path==='logout')sessionStorage.removeItem('maree-key');
   return data;
 }
 
@@ -103,49 +101,23 @@ export function withAlbum(data){
 }
 defaults.projects.push(...brickSeries);
 
-// Import directly in the browser. Only the resulting file reaches the upload API.
-export async function photoFromLink(value){
-  let url;
-  try{url=new URL(value.trim())}catch{}
-  if(url?.protocol!=='https:'||url.username||url.password)throw Error('Pegá un enlace directo HTTPS a la foto.');
-  const limit=4194304;
-  const response=await fetch(url,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(18000)}).catch(()=>null);
-  if(!response?.ok||!/^image\/(jpeg|png|webp)\b/i.test(response.headers.get('content-type')||''))
-    throw Error('No se pudo importar. Usá un enlace directo que permita la descarga o subí un archivo JPG, PNG o WebP.');
-  const reader=response.body.getReader(),parts=[];
-  let size=0;
-  while(true){
-    const {done,value}=await reader.read();
-    if(done)break;
-    size+=value.length;
-    if(size>limit){await reader.cancel();throw Error('La imagen supera los 4 MB.')}
-    parts.push(value);
-  }
-  const type=response.headers.get('content-type').split(';')[0].toLowerCase();
-  const file=new File(parts,'foto.'+type.split('/')[1],{type});
+export async function photoWebP(file,limit){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>26214400)
+    throw Error('Elegí una foto JPG, PNG o WebP de hasta 25 MB.');
   const image=await createImageBitmap(file).catch(()=>null);
-  if(!image)throw Error('No se pudo leer la imagen. Probá con otro archivo.');
-  image.close();
-  return file;
-}
-export function linkPicker(anchor,accept){
-  const box=document.createElement('div');
-  box.className='photo-link-box';
-  box.innerHTML='<form><h3>Foto por enlace</h3><label>Enlace directo de la imagen<input type="url" placeholder="https://…" required></label><p>JPG, PNG o WebP · Hasta 4 MB</p><div role="status"></div><footer><button type="button">Cancelar</button><button type="submit">Añadir foto</button></footer></form>';
-  const dialog=document.createElement('dialog');dialog.className='link-window';dialog.append(box);
-  document.body.append(dialog);
-  const input=box.querySelector('input'),output=box.querySelector('[role=status]'),submit=box.querySelector('[type=submit]');
-  anchor.onclick=()=>{input.value='';output.textContent='';dialog.showModal();input.focus()};
-  box.querySelector('[type=button]').onclick=()=>dialog.close();
-  let attempt=0;
-  dialog.onclose=()=>{attempt++;submit.disabled=false};
-  box.querySelector('form').onsubmit=async e=>{
-    e.preventDefault();
-    const current=++attempt;submit.disabled=true;output.textContent='Importando…';
-    try{
-      const file=await photoFromLink(input.value);
-      if(dialog.open&&current===attempt){await accept(file);dialog.close()}
-    }catch(err){if(current===attempt)output.textContent=err.message}
-    finally{if(current===attempt)submit.disabled=false}
-  };
+  if(!image)throw Error('No se pudo abrir la foto. Elegí otro archivo.');
+  const canvas=document.createElement('canvas');
+  try{
+    let scale=Math.min(1,limit/Math.max(image.width,image.height));
+    for(const quality of [.89,.8,.72,.66]){
+      canvas.width=Math.max(1,Math.round(image.width*scale));
+      canvas.height=Math.max(1,Math.round(image.height*scale));
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      const blob=await new Promise(done=>canvas.toBlob(done,'image/webp',quality));
+      if(blob?.type!=='image/webp')throw Error('Este navegador no puede crear WebP. Probá con Chrome o Firefox.');
+      if(blob.size<=4194304)return blob;
+      scale*=.8;
+    }
+    throw Error('No se pudo reducir la foto a 4 MB.');
+  }finally{image.close();canvas.width=canvas.height=0}
 }

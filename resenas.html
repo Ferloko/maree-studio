@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reseñas | Mareé Studio</title>
+<link rel="icon" href="assets/concha.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="community.css">
+<script type="module" src="community.js"></script></head>
+<body class="community"><header><a href="index.html" class="logo"><img src="assets/concha.svg" alt=""><span>Mareé<small>Studio</small></span></a>
+<nav><a href="resenas.html">Reseñas</a><a href="perfil.html">Mis tickets</a></nav></header>
+<main><output id="notice" role="status">Cargando…</output>
+<section id="reviews" hidden><div class="intro"><div><small>Mareé Studio</small><h1>Reseñas</h1></div></div>
+<div class="columns"><div id="comments"></div><aside>
+<h2>Tu experiencia</h2><a class="action" id="login" href="index.html?cuenta=1&resena=1">Iniciar sesión para comentar</a>
+<form id="review" hidden><label>Valoración<select name="rating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
+<label>Reseña<textarea name="body" rows="5" required maxlength="800" placeholder="¿Qué cambió en tu espacio?"></textarea></label>
+<p>Se publicará con tu primer nombre. Podés editarla o eliminarla cuando quieras.</p>
+<button class="action">Publicar reseña</button><output role="status"></output></form></aside></div></section></main></body></html>

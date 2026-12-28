@@ -587,3 +587,7 @@ dialog.link-window{width:min(430px,92vw);background:#fbfaf6;color:#35453a;border
 .photo-link-box footer{display:flex;gap:12px;justify-content:flex-end;padding:0}
 .photo-link-box button,.link-add{font-size:14px;font-weight:500;border-radius:6px;padding:9px 13px;background:#e9ede5;color:#384c3d}
 .photo-link-box button[type=submit]{background:#3d5446;color:white}
+#account.signed span{display:inline}
+@media(min-width:701px) and (max-width:1250px){.site .mast:has(.signed){padding-right:116px}}
+@media(max-width:700px){#account.signed{font-size:12px;gap:4px;flex-direction:column;line-height:1}}
+#menu nav{max-height:85dvh;overflow:auto}

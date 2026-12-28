@@ -2,5 +2,5 @@
   "framework": null,
   "buildCommand": "node build-static.mjs",
   "outputDirectory": "dist",
-  "rewrites": [{"source":"/api/:path*","destination":"https://znnoojwxplykxrtayfbk.supabase.co/functions/v1/maree/api/:path*"}]
+  "rewrites": [{"source":"/api/:path*","destination":"/api/bridge?route=:path*"}]
 }

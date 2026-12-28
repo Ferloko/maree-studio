@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Mi perfil | Mareé Studio</title>
+<link rel="icon" href="assets/concha.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="community.css">
+<script type="module" src="community.js"></script></head>
+<body class="community"><header><a href="index.html" class="logo"><img src="assets/concha.svg" alt=""><span>Mareé<small>Studio</small></span></a>
+<nav><a href="resenas.html">Reseñas</a><a href="perfil.html">Mis tickets</a></nav></header>
+<main><output id="notice" role="status">Cargando…</output>
+<section id="profile" hidden>
+<div class="intro"><div id="portrait"></div><div><small>Mi perfil</small><h1></h1></div><button id="exit">Cerrar sesión</button></div>
+<div class="columns">
+<div><h2>Mis tickets</h2><div id="tickets"></div><a class="action" href="index.html?asesoria=1">Nueva asesoría ↗</a></div>
+<div id="datos"><h2>Datos personales</h2>
+<form id="details">
+<label>Foto de perfil<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><button type="button" id="remove" hidden>Quitar foto</button>
+<label>Nombre y apellido<input name="name" autocomplete="name" required maxlength="90"></label>
+<label>Teléfono IC<input name="phone" autocomplete="tel" required maxlength="40"></label>
+<label>Sanmail<input name="email" readonly></label>
+<button class="action">Guardar cambios</button><output role="status"></output></form>
+<details><summary>Cambiar contraseña</summary>
+<form id="password"><label>Contraseña actual<input type="password" name="password" required autocomplete="current-password"></label>
+<label>Nueva contraseña<input type="password" name="next" required autocomplete="new-password" minlength="8" maxlength="256"></label>
+<label>Confirmar contraseña<input type="password" name="repeat" required autocomplete="new-password" minlength="8"></label>
+<button class="action">Actualizar contraseña</button><output role="status"></output></form></details></div>
+</div></section></main></body></html>

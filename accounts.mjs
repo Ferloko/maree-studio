@@ -19,7 +19,7 @@ export async function accounts(sql,initial){
   async function respond(request,{key,user},ip){
     const route=new URL(request.url).pathname;
     const reply=(status,error,token)=>Response.json(error?{error}:{ok:true},{status,headers:{'Cache-Control':'no-store',
-      ...(token!==undefined?{'Set-Cookie':'maree='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+(token?43200:0)+(/^localhost$|^127\.0\.0\.1$/.test(new URL(request.url).hostname)?'':'; Secure')}:{})}});
+      ...(token!==undefined?{'Set-Cookie':'maree='+token+'; Path=/; HttpOnly; SameSite=Lax; Max-Age='+(token?2592000:0)+(/^localhost$|^127\.0\.0\.1$/.test(new URL(request.url).hostname)?'':'; Secure')}:{})}});
     if(request.method!=='POST'||!request.headers.get('content-type')?.startsWith('application/json')||request.headers.get('sec-fetch-site')==='cross-site'||(request.headers.has('origin')&&new URL(request.headers.get('origin')).host!==new URL(request.url).host))return reply(403,'Origen inválido.');
     if(route==='/api/logout'){
       sql.prepare('DELETE FROM sessions WHERE token=?').run(key);
@@ -60,7 +60,7 @@ export async function accounts(sql,initial){
     }
     const token=randomBytes(32).toString('hex');
     sql.prepare('DELETE FROM sessions WHERE token=? OR expires<=?').run(key,now);
-    sql.prepare('INSERT INTO sessions VALUES (?,?,?)').run(digest(token),row.id,now+43200000);
+    sql.prepare('INSERT INTO sessions VALUES (?,?,?)').run(digest(token),row.id,now+2592000000);
     attempts.delete('login:'+login.slice(0,160));
     return reply(200,null,token);
   }

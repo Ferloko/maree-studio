@@ -191,6 +191,36 @@ test('Mareé Studio',async t=>{
     assert.equal(delta.quote,'Solo estudio');
     assert.equal(delta.events.length,0);
     assert.equal(delta.messages.length,1);
+    const target='message-'+thread.messages[0].id;
+    assert.equal((await request(path+'/react',{target,emoji:'❤️'},other)).status,404);
+    assert.equal((await request(path+'/react',{target,emoji:'❤️'},auth)).status,200);
+    const receipt=thread.messages.at(-1).id;
+    await request(path+'/pulse',{typing:true,receipt},auth);
+    const live=await (await request(path+'/pulse',{typing:false,receipt},client)).json();
+    assert.equal(live.presence.receipt,receipt);
+    assert.equal(live.presence.typing,'yes');
+    assert.equal(live.reactions[0].emoji,'❤️');
+    assert.equal((await request('ticket-status',{id:ticket.id,before:'En revisión',status:'Finalizado'},auth,'PATCH')).status,200);
+    assert.equal((await request(path,undefined,client)).status,404);
+    assert.equal((await request(path+'/photos/'+reply.id,undefined,client)).status,404);
+    assert.equal((await request(path+'/pulse',{receipt},client)).status,404);
+    assert.equal((await post(client,[],'Hola')).status,404);
+    assert.equal((await request(path,undefined,auth)).status,200);
+    assert.equal((await (await request('mine',undefined,client)).json()).some(t=>t.id===ticket.id),false);
+  });
+  await t.test('Reseñas públicas, avatar privado y perfil',async()=>{
+    assert.equal((await request('reviews',{rating:5,body:'Excelente'})).status,401);
+    for(const rating of [3,5])assert.equal((await request('reviews',{rating,body:'Excelente'},client)).status,200);
+    const reviews=await (await request('reviews')).json();
+    assert.equal(reviews.length,1);
+    assert.equal(reviews[0].rating,5);
+    assert.equal(reviews[0].owner,undefined);
+    assert.equal((await request('reviews',{id:reviews[0].id},client,'DELETE')).status,200);
+    const r=await fetch(base+'api/avatar',{method:'POST',headers:client,body:readFileSync(root+'assets/cocina.webp')});
+    assert.equal(r.status,201);
+    assert.equal((await request('avatar')).status,401);
+    assert.equal((await request('avatar',undefined,client)).status,200);
+    assert.equal((await request('avatar',{},client,'DELETE')).status,200);
   });
   await t.test('Tickets internos y movimientos de estado',async()=>{
     const data={name:'Rosa',phone:'1234',service:'Diseño',message:'Por teléfono',status:'Pendiente',accountId:'falso'};

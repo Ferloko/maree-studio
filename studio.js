@@ -1,4 +1,4 @@
-import {linkPicker,withAlbum,copyFields,defaults,esc,api,formatDate} from './maree-data.js';
+import {withAlbum,copyFields,defaults,esc,api,formatDate} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const page=document.body.dataset.page;
 document.addEventListener('error',event=>{
@@ -213,7 +213,7 @@ const formMarkup=`<form id="inquiry" method="post"><label class="wide">Servicio 
 <details class="wide extras"><summary>Más detalles y fotos (opcional)</summary><div class="extra-fields"><label>Estilo que te gusta<input name="style" maxlength="100" placeholder="Costero, minimalista…"></label>
 <label>Presupuesto en $ IC<input name="budget" type="number" min="0" max="999999999" placeholder="Opcional"></label>
 
-<label class="wide">Fotos de referencia (hasta 3, 4 MB cada una)<input name="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+<label class="wide">Fotos de referencia (hasta 3, 25 MB cada una)<input name="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
 </div></details><label class="wide">Contame sobre tu proyecto<textarea name="message" rows="3" maxlength="3000" required></textarea></label><button class="btn wide" type="submit">Enviar consulta</button><output role="status" class="wide"></output>
 </form>`;
 const consult=document.createElement('dialog');
@@ -230,10 +230,7 @@ const direct=$('#directForm');
 (direct||slot).insertAdjacentHTML('beforeend',formMarkup);
 const form=$('#inquiry');
 const uploadField=form.elements.photos;
-const addLink=document.createElement('button');
-addLink.type='button';addLink.className='link-add wide';addLink.textContent='Añadir foto por enlace';
-uploadField.closest('label').after(addLink);
-const fileList=document.createElement('div');fileList.className='wide';addLink.after(fileList);
+const fileList=document.createElement('div');fileList.className='wide';uploadField.closest("label").after(fileList);
 function setPhotos(files){
   const dt=new DataTransfer();fileList.replaceChildren();
   files.forEach((file,index)=>{
@@ -246,10 +243,6 @@ function setPhotos(files){
 }
 uploadField.onchange=()=>setPhotos([...uploadField.files]);
 form.addEventListener('reset',()=>fileList.replaceChildren());
-linkPicker(addLink,file=>{
-  if(uploadField.files.length>=3)throw Error('Podés adjuntar hasta tres fotos.');
-  setPhotos([...uploadField.files,file]);
-});
 const serviceField=form.elements.service;
 for(const s of defaults.services)serviceField.add(new Option(s.name,s.name));
 let previousPrompt='',firstLoad=true;
@@ -511,7 +504,7 @@ form.onsubmit=async e=>{
   const body=new FormData(form);
   const photos=body.getAll('photos').filter(f=>f.size);
   body.delete('photos');
-  if(photos.length>3||photos.some(f=>f.size>4194304)){output.textContent='Elegí hasta tres fotos de 4 MB como máximo cada una.';return}
+  if(photos.length>3||photos.some(f=>f.size>26214400)){output.textContent='Elegí hasta tres fotos de 25 MB como máximo cada una.';return}
   button.disabled=true;output.textContent='Enviando…';
   try{
     const refs=[];
@@ -571,7 +564,7 @@ invite.onclick=()=>beginRequest();
 if(direct){form.hidden=true;direct.append(invite)}
 async function identify(){
   identity=await api('account');
-  const label=identity.admin?'4strid':identity.signed?'Mi cuenta':'Iniciar sesión';
+  const label=identity.signed?"Mis tickets":"Iniciar sesión";account.classList.toggle("signed",identity.signed);
   account.querySelector('span').textContent=label;
   account.title=label;
   account.setAttribute('aria-label',label);
@@ -591,7 +584,7 @@ async function beginRequest(){
     else form.scrollIntoView({block:'center'});
   }catch{openAccount(true)}
 }
-account.onclick=()=>openAccount(false);
+account.onclick=()=>identity?.signed?location.assign(identity.admin?"admin.html#tickets":"perfil.html"):openAccount(false);
 async function openAccount(requesting,signup=false,activating=false){
   pending=requesting;
   gate.showModal();
@@ -600,7 +593,7 @@ async function openAccount(requesting,signup=false,activating=false){
   try{
     await identify();
     if(identity.signed&&returnTicket){location.replace(returnTicket);return}
-    if(identity.signed)display(identity.profile||identity.admin&&!pending?'home':'profile');
+    if(identity.signed){location.replace(requesting?"perfil.html#datos":"perfil.html");return}
     else if(activating)display("activate");
     else if(signup)display('register');
     else display('login');
@@ -612,63 +605,28 @@ function display(mode){
   const profile=identity.profile||{};
   const title={login:'Iniciar sesión',activate:'Activar el estudio',register:'Crear cuenta',profile:'Tus datos',password:'Cambiar contraseña',home:identity.admin?'4strid':'Mi cuenta'};
   $('#access-heading').textContent=title[mode];
-  const back='<button data-view="home">Volver a mi cuenta</button>';
-  const exit='<button data-view="logout">Cerrar sesión</button>';
   const fields='<label>Nombre y apellido<input name="name" autocomplete="name" maxlength="90" required value="'+esc(profile.name)+'"></label><label>Teléfono IC<input name="phone" type="tel" maxlength="40" required value="'+esc(profile.phone)+'"></label>';
-  if(mode==='home'){
-    const name=profile.name||(identity.admin?'4strid':'Mi cuenta');
-    const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase();
-    area.innerHTML='<div class="profile-line"><span class="initials">'+esc(initials)+'</span>'+
-      '<div><strong>'+esc(name)+'</strong><span>'+esc(identity.email)+'</span></div>'+
-      '<button class="account-more" aria-expanded="false" aria-controls="account-options" aria-label="Opciones de cuenta">•••</button></div>'+
-      '<div id="account-options" hidden><button data-view="profile">'+(profile.name?'Editar perfil':'Crear perfil')+'</button>'+
-      '<button data-view="password">Cambiar contraseña</button>'+exit+'</div>'+
-      (identity.admin?'<a class="btn" href="admin.html">Abrir panel del estudio</a>':'')+
-      '<div class="my-heading"><h3>Mis tickets</h3><span></span></div><div id="mine" aria-live="polite"></div>'+
-      '<button data-view="request" class="btn">Nueva asesoría</button>';
-    const options=$('#account-options'),more=$('.account-more');
-    more.onclick=()=>{options.hidden=!options.hidden;more.setAttribute('aria-expanded',String(!options.hidden))};
-    const list=$('#mine');
-    list.textContent=profile.name?'Cargando tickets…':'Aún no tenés asesorías.';
-    if(profile.name)api('mine').then(rows=>{
-      if(!list.isConnected)return;
-      $('.my-heading span').textContent=rows.length;
-      list.innerHTML=rows.map(t=>{
-        const date=t.updated||t.created;
-        return '<a class="ticket-link" href="ticket.html?id='+encodeURIComponent(t.id)+'">'+
-          '<span class="ticket-title">'+esc(t.service||t.type||'Asesoría')+'</span>'+
-          '<small>#'+esc(t.id.slice(0,8).toUpperCase())+' · '+formatDate(date)+'</small>'+
-          '<span class="ticket-badge" data-state="'+esc(t.status)+'">'+esc(t.status)+'</span>'+
-          '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></a>';
-      }).join('')||'Tus asesorías aparecerán acá cuando envíes la primera solicitud.';
-    }).catch(()=>{list.textContent='No se pudieron cargar los tickets.'});
-    return;
-  }
   const prompt=pending?'<p>Ingresá o creá tu cuenta para solicitar una asesoría y seguir tu ticket.</p>':'';
   const activate=mode==='activate';
-  const register=mode==='register'||activate,change=mode==='password',edit=mode==='profile';
+  const register=mode==='register'||activate;
   const minimum=8;
-  const label=activate?'Crear contraseña y entrar':edit?'Guardar y continuar':change?'Guardar contraseña':title[mode];
+  const label=activate?'Crear contraseña y entrar':title[mode];
   const passwordField=(name,caption,autocomplete,min)=>`<label>${caption}
     <span class="secret-field"><input type="password" name="${name}" autocomplete="${autocomplete}" minlength="${min}" maxlength="256" required placeholder="${autocomplete==='new-password'?'Mínimo '+min+' caracteres':'Tu contraseña'}">
     <button type="button" class="reveal-secret" aria-label="Mostrar contraseña" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3L21 21"/></svg></button></span></label>`;
   const help=activate?'<p>Primera visita de 4strid. Elegí una contraseña exclusiva para Mareé Studio.</p>':
-    edit?'<p>Estos datos identificarán tus solicitudes.</p>':
-    mode==='login'&&identity.owner&&!pending?'<p>Usá tu correo para ver tus asesorías o <strong>4strid</strong> para entrar al estudio.</p>':
     pending?prompt:'';
-  const login=edit||change?'':activate?
+  const login=activate?
     '<label>Código de activación<input name="code" autocomplete="off" required maxlength="48"></label><label>Usuario<input name="login" value="4strid" autocomplete="username" readonly></label>':
-    '<label>'+(register?'Correo electrónico':'Correo o usuario')+'<input name="login" type="'+(register?'email':'text')+'" autocomplete="username" maxlength="160" placeholder="'+(register?'nombre@correo.com':'Tu correo o usuario')+'" required></label>';
-  const tabs=change||edit?'':'<div class="account-tabs" role="group" aria-label="Acceso a Mareé">'+
+    '<label>'+(register?'Sanmail':'Sanmail o usuario')+'<input name="login" type="'+(register?'email':'text')+'" autocomplete="username" maxlength="160" placeholder="'+(register?'nombre@sanmail.com':'Tu Sanmail o usuario')+'" required></label>';
+  const tabs='<div class="account-tabs" role="group" aria-label="Acceso a Mareé">'+
     '<button type="button" data-view="login" aria-pressed="'+(mode==='login')+'">Iniciar sesión</button>'+
     '<button type="button" data-view="register" aria-pressed="'+(mode==='register')+'">Crear cuenta</button></div>';
-  const secondary=change||edit?back:"";
   area.innerHTML=tabs+help+'<form method="post">'+login+
-    ((register&&!activate)||edit?fields:'')+
-    (edit?'':passwordField('password',change?'Contraseña actual':register?'Nueva contraseña':'Contraseña',register?'new-password':'current-password',minimum))+
-    (change?passwordField('next','Nueva contraseña','new-password',minimum):'')+
-    (register||change?passwordField('confirmation','Confirmar contraseña','new-password',minimum):'')+
-    '<button class="btn" type="submit">'+label+'</button></form>'+secondary;
+    (register&&!activate?fields:'')+
+    (passwordField('password',register?'Nueva contraseña':'Contraseña',register?'new-password':'current-password',minimum))+
+    (register?passwordField('confirmation','Confirmar contraseña','new-password',minimum):'')+
+    '<button class="btn" type="submit">'+label+'</button></form>';
   for(const toggle of area.querySelectorAll('.reveal-secret')){
     toggle.onclick=()=>{
       const input=toggle.previousElementSibling,show=input.type==='password';
@@ -680,12 +638,11 @@ function display(mode){
   area.querySelector('form').onsubmit=async e=>{
     e.preventDefault();
     const data=Object.fromEntries(new FormData(e.target));
-    if((register||change)&&data.confirmation!==(change?data.next:data.password)){
+    if((register)&&data.confirmation!==data.password){
       feedback.textContent='Las contraseñas no coinciden.';
       e.target.elements.confirmation.focus();return;
     }
     delete data.confirmation;
-    if(change)data.login=identity.admin?'4strid':identity.email;
     const submit=e.target.querySelector('[type=submit]');
     submit.disabled=true;
     feedback.textContent='';
@@ -695,9 +652,9 @@ function display(mode){
       if(!identity.signed)throw Error('No se pudo verificar tu acceso. Intentá otra vez.');
       if(returnTicket){location.replace(returnTicket);return}
       if(pending&&identity.profile){gate.close();await beginRequest()}
-      else if(pending)display('profile');
-      else if(identity.admin&&!change&&!edit)location.assign('admin.html');
-      else{display('home');if(change)feedback.textContent='Contraseña actualizada.'}
+      else if(pending)location.assign("perfil.html#datos");
+      else if(identity.admin)location.assign('admin.html');
+      else location.assign(resume.searchParams.has("resena")?"resenas.html":"perfil.html");
     }catch(err){
       feedback.textContent=err.message;
       if(mode==='login'&&err.message==='Usuario o contraseña incorrectos.')
@@ -710,11 +667,9 @@ function display(mode){
 area.onclick=async e=>{
   const mode=e.target.dataset.view;
   if(!mode||e.target===gate)return;
-  if(mode==='logout'){
-    try{await api('logout',{});location.replace('index.html?cuenta=1')}catch(err){feedback.textContent=err.message}
-  }else if(mode==='request'){gate.close();beginRequest()}
-  else display(mode);
+  display(mode);
 };
+window.addEventListener('pageshow',e=>{if(e.persisted)identify().catch(()=>{})});
 const resume=new URL(location.href);
 const resumeId=resume.searchParams.get('ticket')||'';
 const returnTicket=/^[a-f0-9-]{36}$/.test(resumeId)?'ticket.html?id='+resumeId:'';
@@ -724,4 +679,11 @@ if(resume.searchParams.has('asesoria')){
 }else if(resume.searchParams.has('registro')){
   resume.searchParams.delete('registro');history.replaceState(null,'',resume);openAccount(false,true);
 }else if(resume.searchParams.has('cuenta')){resume.searchParams.delete('cuenta');history.replaceState(null,'',resume);openAccount(false)}else if(direct)beginRequest();
-elseidentify().catch(()=>{});
+else identify().catch(()=>{});
+for(const target of [menu.querySelector('nav'),document.querySelector('footer')]){
+  if(!target)continue;
+  const reviews=document.createElement('a');
+  reviews.href='resenas.html';reviews.textContent='Reseñas';target.append(reviews);
+}
+const profileLink=document.createElement('a');
+profileLink.href='perfil.html';profileLink.textContent='Mi perfil';menu.querySelector('nav').append(profileLink);

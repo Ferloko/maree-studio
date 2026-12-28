@@ -101,8 +101,40 @@ export async function handle(request,{db,bucket,admin,user,provider}){
       check(new TextEncoder().encode(raw).length<750000,'El contenido es demasiado grande.');
       const data=JSON.parse(raw);check(data&&typeof data==='object');return data;
     }
+    if(route==='reviews'){
+      if(method==='GET'){
+        const rows=await all('SELECT r.*,p.name FROM reviews r JOIN profiles p ON p.id=r.owner ORDER BY r.created DESC');
+        return json(rows.map(({owner,name,...r})=>({...r,name:name.split(/\s+/)[0],mine:owner===user?.id})));
+      }
+      check(user,'Iniciá sesión para dejar tu reseña.',401);
+      const b=await body();
+      if(method==='DELETE'){
+        const review=await query('SELECT owner FROM reviews WHERE id=?',str(b.id,36,true)).first();
+        check(review&&(admin||user.id===review.owner),'Reseña no disponible.',404);
+        await query('DELETE FROM reviews WHERE id=?',b.id).run();
+      }else{
+        check(method==='POST'&&Number.isInteger(b.rating)&&b.rating>=1&&b.rating<=5);
+        check(await query('SELECT id FROM profiles WHERE id=?',user.id).first(),'Completá tu perfil.');
+        await query('INSERT INTO reviews VALUES (?,?,?,?,?) ON CONFLICT(owner) DO UPDATE SET body=excluded.body, rating=excluded.rating, created=excluded.created',crypto.randomUUID(),user.id,b.rating,str(b.body,800,true),now).run();
+      }
+      return json({ok:true});
+    }
+    if(route==='avatar'){
+      check(user,'Iniciá sesión para continuar.',401);
+      if(method==='DELETE'){
+        await query('DELETE FROM avatars WHERE owner=?',user.id).run();
+        return json({ok:true});
+      }
+      if(method==='GET'){
+        const ref=await query('SELECT photo FROM avatars WHERE owner=?',user.id).first();
+        check(ref,'Sin foto.',404);
+        return await servePhoto(ref.photo,true);
+      }
+      check(method==='POST');
+      return await uploadPhoto('avatar:'+user.id);
+    }
     if(route==='account'&&method==='GET'){
-      const profile=user?await query('SELECT name,phone FROM profiles WHERE id=?',user.id).first():null;
+      const profile=user?await query('SELECT name,phone,(SELECT photo FROM avatars WHERE owner=profiles.id) AS avatar FROM profiles WHERE id=?',user.id).first():null;
       return json({provider,admin,signed:!!user,email:user?.email||'',profile:profile||null});
     }
     if(route==='profile'&&method==='POST'){
@@ -114,12 +146,12 @@ export async function handle(request,{db,bucket,admin,user,provider}){
     let profile;
     if(['mine','reference','inquiries'].includes(route)&&!(route==='inquiries'&&method!=='POST')){
       check(user,'Iniciá sesión para continuar.',401);
-      profile=await query('SELECT name,phone FROM profiles WHERE id=?',user.id).first();
+      profile=await query('SELECT name,phone,(SELECT photo FROM avatars WHERE owner=profiles.id) AS avatar FROM profiles WHERE id=?',user.id).first();
       check(profile,'Completá tu perfil.',401);
     }
     if(route==='mine'&&method==='GET'){
-      const rows=await all("SELECT i.id,i.created,i.status,i.info,(SELECT max(created) FROM ticket_messages WHERE ticket=i.id) AS updated FROM inquiries i WHERE json_extract(i.info,'$.accountId')=? ORDER BY COALESCE(updated,i.created) DESC",user.id);
-      const events=await all("SELECT e.* FROM ticket_events e JOIN inquiries i ON i.id=e.ticket WHERE json_extract(i.info,'$.accountId')=? ORDER BY e.id",user.id);
+      const rows=await all("SELECT i.id,i.created,i.status,i.info,(SELECT max(created) FROM ticket_messages WHERE ticket=i.id) AS updated FROM inquiries i WHERE json_extract(i.info,'$.accountId')=? AND i.status<>'Finalizado' ORDER BY COALESCE(updated,i.created) DESC",user.id);
+      const events=await all("SELECT e.* FROM ticket_events e JOIN inquiries i ON i.id=e.ticket WHERE json_extract(i.info,'$.accountId')=? AND i.status<>'Finalizado' ORDER BY e.id",user.id);
       return json(rows.map(r=>{
         const {service,type,message}=JSON.parse(r.info);
         return {id:r.id,created:r.created,updated:r.updated,status:r.status,service,type,message,events:events.filter(e=>e.ticket===r.id)};
@@ -145,6 +177,7 @@ export async function handle(request,{db,bucket,admin,user,provider}){
       const type=mime(bytes),id=crypto.randomUUID();
       await bucket.put(id,bytes,{httpMetadata:{contentType:type}});
       await query('INSERT INTO media (id,kind,created) VALUES (?,?,?)',id,kind,now).run();
+      if(kind.startsWith('avatar:'))await query('INSERT INTO avatars VALUES (?,?) ON CONFLICT(owner) DO UPDATE SET photo=excluded.photo',user.id,id).run();
       return json({id},201);
     }
     if(route.startsWith('media/')&&method==='GET'){
@@ -154,29 +187,57 @@ export async function handle(request,{db,bucket,admin,user,provider}){
     if((route==='reference'||(route==='upload'&&admin))&&method==='POST'){
       return await uploadPhoto(route==='upload'?'studio':'reference:'+user.id);
     }
-    const thread=route.match(/^tickets\/([a-f0-9-]{36})(?:\/(photos|messages)(?:\/([a-f0-9-]{36}))?)?$/);
+    const thread=route.match(/^tickets\/([a-f0-9-]{36})(?:\/(photos|messages|pulse|react|portrait)(?:\/([a-f0-9-]{36}))?)?$/);
     if(thread){
       check(user,'Iniciá sesión para ver esta asesoría.',401);
       const [,ticket,part,photo]=thread;
       const row=await query('SELECT * FROM inquiries WHERE id=?',ticket).first();
       const info=row&&JSON.parse(row.info);
-      check(row&&(admin||(!info.internal&&info.accountId===user.id)),'Asesoría no disponible.',404);
+      check(row&&(admin||(row.status!=='Finalizado'&&!info.internal&&info.accountId===user.id)),'Asesoría no disponible.',404);
       const author=admin?'studio':'client';
       const kind='conversation:'+ticket+':'+author;
-      if(!part&&method==='GET'){
+      const peer=admin?'client':'studio';
+      const portraits=async()=>await all('SELECT owner,photo FROM avatars WHERE owner IN (?,?)','admin',info.accountId||'');
+      if(part==='portrait'&&photo&&method==='GET'){
+        check((await portraits()).some(v=>v.photo===photo),'Foto no disponible.',404);
+        return await servePhoto(photo,true);
+      }
+      if(part==='react'&&!photo&&method==='POST'){
+        const {target,emoji}=await body();
+        check(['','❤️','😂','👍','😍','😮','🙏'].includes(emoji));
+        if(target!=='request'){
+          check(typeof target==='string'&&/^(message|event)-[0-9]{1,9}$/.test(target));
+          const [type,n]=target.split('-');
+          check(await query('SELECT id FROM '+(type==='message'?'ticket_messages':'ticket_events')+' WHERE ticket=? AND id=?',ticket,Number(n)).first());
+        }
+        if(emoji)await query('INSERT INTO reactions VALUES (?,?,?,?) ON CONFLICT(ticket,target,author) DO UPDATE SET emoji=excluded.emoji',ticket,target,author,emoji).run();
+        else await query('DELETE FROM reactions WHERE ticket=? AND target=? AND author=?',ticket,target,author).run();
+        return json({ok:true});
+      }
+      const pulse=part==='pulse'&&!photo&&method==='POST';
+      if(pulse){
+        const b=await body();
+        check(Number.isInteger(b.receipt)&&b.receipt>=-1&&b.receipt<=2147483647);
+        const receipt=b.receipt>0?(await query('SELECT max(id) AS n FROM ticket_messages WHERE ticket=? AND id<=?',ticket,b.receipt).first()).n||0:b.receipt;
+        await query('INSERT INTO presence VALUES (?,?,?,?,?) ON CONFLICT(ticket,author) DO UPDATE SET seen=excluded.seen,typing=excluded.typing,receipt=CASE WHEN presence.receipt>excluded.receipt THEN presence.receipt ELSE excluded.receipt END',ticket,author,now,b.typing?'yes':'',receipt).run();
+      }
+      if(pulse||(!part&&method==='GET')){
         const cursor=Number(url.searchParams.get('after')||0);
         const eventId=Number(url.searchParams.get('event')||0);
         check([cursor,eventId].every(n=>Number.isSafeInteger(n)&&n>=0));
         const events=await all('SELECT id,body,created FROM ticket_events WHERE ticket=? AND id>? ORDER BY id',ticket,eventId);
         const messages=await all('SELECT id,author,created,body,photos,reply_to AS replyTo FROM ticket_messages WHERE ticket=? AND id>? ORDER BY id',ticket,cursor);
         const {accountId,...details}=info;
-        return json({id:ticket,status:row.status,created:row.created,admin:!!admin,
+        const presence=await query('SELECT seen,typing,receipt FROM presence WHERE ticket=? AND author=?',ticket,peer).first();
+        const reactions=await all('SELECT target,author,emoji FROM reactions WHERE ticket=?',ticket);
+        const avatars=cursor?{}:Object.fromEntries((await portraits()).map(v=>[v.owner==='admin'?'studio':'client',v.photo]));
+        return json({presence,now,reactions,avatars,id:ticket,status:row.status,created:row.created,admin:!!admin,
           ...(admin?{quote:row.quote}:{}),info:details,events,
           messages:messages.map(m=>({...m,photos:JSON.parse(m.photos)}))});
       }
       if(part==='photos'&&photo&&method==='GET'){
         const original=info.photos?.includes(photo);
-        const attached=original||await query('SELECT 1 FROM ticket_messages m, json_each(m.photos) p WHERE m.ticket=? AND p.value=? LIMIT 1',ticket,photo).first();
+        const attached=original||await query('SELECT 1 FROM ticket_messages WHERE ticket=? AND photos LIKE ? LIMIT 1',ticket,'%"'+photo+'"%').first();
         check(attached,'Foto no disponible.',404);
         return await servePhoto(photo,true);
       }
@@ -189,8 +250,7 @@ export async function handle(request,{db,bucket,admin,user,provider}){
           check(message||photos.length,'Escribí un mensaje o agregá una foto.');
           if(photos.length){
             check(photos.every(id=>typeof id==='string'&&idPattern.test(id)));
-            const matches=await query('SELECT count(*) AS n FROM media WHERE kind=? AND id IN (SELECT value FROM json_each(?))',kind,JSON.stringify(photos)).first();
-            check(matches.n===photos.length,'Foto no disponible.',404);
+            for(const ref of photos)check(await query('SELECT id FROM media WHERE kind=? AND id=?',kind,ref).first(),'Foto no disponible.',404);
           }
           const reply=b.replyTo??null;
           if(reply!==null&&reply!=='request'){
