@@ -188,3 +188,16 @@
  #typing i:last-child{animation-delay:.32s}
  #strip{scroll-behavior:smooth}
 }
+
+.tools .delete-message:hover,.tools .delete-message:focus-visible{background:#f9e4de;color:#973f34}
+.erased{display:block;margin-top:6px;color:#56645b;font-style:italic}
+#confirm-delete{width:min(400px,91vw);padding:26px;border-radius:20px;background:#fcfbf7;box-shadow:0 18px 68px #17241d44}
+#confirm-delete::backdrop{background:#15271f80;backdrop-filter:blur(6px)}
+#confirm-delete h2{font:500 32px/1.15 var(--serif);margin:0;letter-spacing:-.03em}
+#confirm-delete p{font-size:15px;line-height:1.55;color:#56645b;margin:14px 0}
+#delete-error{color:#913d32;font-size:14px}
+.decision{display:flex;justify-content:flex-end;gap:10px;margin-top:24px}
+.decision button{font-size:14px;font-weight:500;border-radius:10px;padding:11px 17px;background:#e9ece5}
+#delete-now{background:#963f35;color:#fff}
+.decision button:hover{filter:brightness(.94)}
+@media(prefers-reduced-motion:no-preference){#confirm-delete[open],.erased{animation:ack .2s ease-out}}

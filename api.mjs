@@ -202,13 +202,23 @@ export async function handle(request,{db,bucket,admin,user,provider}){
         check((await portraits()).some(v=>v.photo===photo),'Foto no disponible.',404);
         return await servePhoto(photo,true);
       }
+      // A live message always has text or at least one photo. Keep its ID for replies and polling.
+      const live="(body<>'' OR photos<>'[]')";
+      if(part==='messages'&&!photo&&method==='DELETE'){
+        const {id}=await body();
+        check(Number.isSafeInteger(id)&&id>0&&id<=2147483647);
+        const removed=await query("UPDATE ticket_messages SET body='', photos='[]', reply_to=NULL WHERE ticket=? AND id=? AND author=? RETURNING id",ticket,id,author).first();
+        check(removed,'Mensaje no disponible.',404);
+        await query('DELETE FROM reactions WHERE ticket=? AND target=?',ticket,'message-'+id).run();
+        return json({ok:true});
+      }
       if(part==='react'&&!photo&&method==='POST'){
         const {target,emoji}=await body();
         check(['','❤️','😂','👍','😍','😮','🙏'].includes(emoji));
         if(target!=='request'){
           check(typeof target==='string'&&/^(message|event)-[0-9]{1,9}$/.test(target));
           const [type,n]=target.split('-');
-          check(await query('SELECT id FROM '+(type==='message'?'ticket_messages':'ticket_events')+' WHERE ticket=? AND id=?',ticket,Number(n)).first());
+          check(await query('SELECT id FROM '+(type==='message'?'ticket_messages':'ticket_events')+' WHERE ticket=? AND id=?'+(type==='message'?' AND '+live:''),ticket,Number(n)).first());
         }
         if(emoji)await query('INSERT INTO reactions VALUES (?,?,?,?) ON CONFLICT(ticket,target,author) DO UPDATE SET emoji=excluded.emoji',ticket,target,author,emoji).run();
         else await query('DELETE FROM reactions WHERE ticket=? AND target=? AND author=?',ticket,target,author).run();
@@ -231,7 +241,8 @@ export async function handle(request,{db,bucket,admin,user,provider}){
         const presence=await query('SELECT seen,typing,receipt FROM presence WHERE ticket=? AND author=?',ticket,peer).first();
         const reactions=await all('SELECT target,author,emoji FROM reactions WHERE ticket=?',ticket);
         const avatars=cursor?{}:Object.fromEntries((await portraits()).map(v=>[v.owner==='admin'?'studio':'client',v.photo]));
-        return json({presence,now,reactions,avatars,id:ticket,status:row.status,created:row.created,admin:!!admin,
+        const deleted=cursor?await all("SELECT id FROM ticket_messages WHERE ticket=? AND id<=? AND body='' AND photos='[]'",ticket,cursor):[];
+        return json({deleted:deleted.map(m=>m.id),presence,now,reactions,avatars,id:ticket,status:row.status,created:row.created,admin:!!admin,
           ...(admin?{quote:row.quote}:{}),info:details,events,
           messages:messages.map(m=>({...m,photos:JSON.parse(m.photos)}))});
       }
@@ -257,7 +268,7 @@ export async function handle(request,{db,bucket,admin,user,provider}){
             check(typeof reply==='string'&&/^(message|event)-[0-9]{1,15}$/.test(reply),'Respuesta inválida.');
             const [kind,n]=reply.split('-');
             const table=kind==='message'?'ticket_messages':'ticket_events';
-            check(await query('SELECT id FROM '+table+' WHERE ticket=? AND id=?',ticket,Number(n)).first(),'Mensaje no disponible.',404);
+            check(await query('SELECT id FROM '+table+' WHERE ticket=? AND id=?'+(kind==='message'?' AND '+live:''),ticket,Number(n)).first(),'Mensaje no disponible.',404);
           }
           const record=await query('INSERT INTO ticket_messages(ticket,author,created,body,photos,reply_to) VALUES (?,?,?,?,?,?) RETURNING id',
             ticket,author,now,message,JSON.stringify(photos),reply).first();

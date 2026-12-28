@@ -83,6 +83,59 @@ function selectReply(key){
 }
 const emojis=['❤️','😂','👍','😍','😮','🙏'];
 let typingUntil=0,read=-1;
+const confirmation=$('confirm-delete');
+let pendingDelete=null;
+function askDelete(id){
+  pendingDelete=id;
+  $('delete-error').textContent='';
+  confirmation.showModal();
+}
+$('cancel-delete').onclick=()=>confirmation.close();
+confirmation.oncancel=e=>{if($('delete-now').disabled)e.preventDefault()};
+$('delete-now').onclick=async()=>{
+  const id=pendingDelete;
+  $('delete-now').disabled=$('cancel-delete').disabled=true;
+  try{
+    await api(path+'/messages',{id},'DELETE');
+    markDeleted('message-'+id);
+  }catch(e){$('delete-error').textContent=e.message}
+  finally{$('delete-now').disabled=$('cancel-delete').disabled=false}
+};
+function markDeleted(key){
+  const record=originals.get(key);
+  if(!record||record.deleted)return;
+  if(confirmation.open&&key==='message-'+pendingDelete)confirmation.close();
+  record.deleted=true;
+  record.text='Mensaje eliminado';
+  if(replyTo===key)selectReply(null);
+  for(const quote of $('flow').querySelectorAll('.quote')){
+    if(quote.dataset.target===key)quote.textContent=record.text;
+  }
+  const main=record.el.lastElementChild,line=main.firstElementChild;
+  const hasPhotos=!!main.querySelector('.gallery');
+  line.querySelector('.tools')?.remove();
+  main.replaceChildren(line);
+  node(main,'small','erased',record.text);
+  if(!hasPhotos)return;
+  if(viewer.open)viewer.close();
+  for(const [ref,photo] of media){
+    photo.buttons=photo.buttons.filter(btn=>btn.isConnected);
+    if(photo.buttons.length===1){
+      photo.buttons[0].remove();
+      if(photo.url)URL.revokeObjectURL(photo.url);
+      media.delete(ref);
+    }
+  }
+  let index=0;
+  for(const photo of media.values()){
+    photo.index=index++;
+    for(const btn of photo.buttons){
+      btn.setAttribute('aria-label','Ampliar foto '+index);
+      if(btn.firstElementChild)btn.firstElementChild.alt='Foto '+index;
+    }
+  }
+  $('count').textContent=media.size;
+}
 function controls(line,main,key,item){
   const options=node(line,'div','tools');
   function icon(name,shape){
@@ -102,6 +155,11 @@ function controls(line,main,key,item){
   const record=originals.get(key);
   record.badges=node(main,'div','marks');
   record.mine=item.author===(ticket.admin?'studio':'client');
+  if(record.mine&&item.id&&!item.event){
+    const remove=icon('Eliminar mensaje','<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>');
+    remove.className='delete-message';
+    remove.onclick=()=>askDelete(item.id);
+  }
   if(record.mine&&!item.event&&!ticket.info.internal){
     record.receipt=node(main,'small','receipt','✓ Enviado');record.num=item.id||0;
   }
@@ -131,12 +189,14 @@ function sync(t){
     if(!typing.hidden&&!typing.firstElementChild.textContent)
       typing.firstElementChild.textContent=peer.querySelector('strong').textContent+' está escribiendo';
   }
+  for(const id of t.deleted||[])markDeleted('message-'+id);
   const marks=new Map();
   for(const r of t.reactions){
     if(!marks.has(r.target))marks.set(r.target,[]);
     marks.get(r.target).push(r);
   }
   for(const [key,record] of originals){
+    if(record.deleted)continue;
     if(record.receipt&&p&&p.receipt>=record.num&&!record.receipt.classList.contains('seen')){
       record.receipt.classList.add('seen');record.receipt.textContent='✓✓ Leído';
     }
@@ -169,8 +229,10 @@ function entry(item){
   const key=item.id?(item.event?'event-':'message-')+item.id:'request';
   originals.set(key,{el,text:name+' · '+(item.body||'Fotografía').slice(0,120)});
 
+  if(item.id&&!item.event&&!item.body&&!item.photos.length)return markDeleted(key);
   if(item.replyTo){
     const quote=node(main,'button','quote',originals.get(item.replyTo)?.text||'Ver mensaje original');
+    quote.dataset.target=item.replyTo;
     quote.onclick=()=>{
       const ref=originals.get(item.replyTo);
       if(ref){ref.el.scrollIntoView({block:'center'});ref.el.animate([{background:'#e3ebdf'},{background:'transparent'}],1200)}
@@ -211,12 +273,13 @@ async function loadPhoto(ref){
     const result=await fetch('api/'+path+'/photos/'+ref,{cache:'no-store'});
     if(!result.ok||!result.headers.get('content-type')?.startsWith('image/'))throw Error();
     const blob=await result.blob();
+    if(media.get(ref)!==photo)return;
     photo.url=URL.createObjectURL(blob);photo.ext=blob.type.split('/')[1];
     for(const button of photo.buttons)paint(button,photo);
     if(viewer.open&&$('strip').children[photo.index])paint($('strip').children[photo.index],photo);
   }catch{
     for(const button of photo.buttons)button.textContent='Reintentar';
-  }finally{photo.loading=false;if(viewer.open&&photo.index===activePhoto)view(activePhoto)}
+  }finally{photo.loading=false;if(media.has(ref)&&viewer.open&&photo.index===activePhoto)view(activePhoto)}
 }
 const viewer=$('photo-viewer'),stage=$('stage'),picture=stage.querySelector('img');
 let zoomed=false,gesture=null;

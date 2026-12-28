@@ -58,6 +58,12 @@
     </form>
   </section>
 </main>
+<dialog id="confirm-delete" aria-labelledby="delete-title" aria-describedby="delete-text">
+  <h2 id="delete-title">¿Eliminar mensaje?</h2>
+  <p id="delete-text">El mensaje y sus fotos dejarán de verse en esta conversación para todos. Esta acción no se puede deshacer.</p>
+  <div id="delete-error" role="alert"></div>
+  <div class="decision"><button id="cancel-delete" autofocus>Cancelar</button><button id="delete-now">Eliminar</button></div>
+</dialog>
 <dialog id="photo-viewer" aria-label="Fotografías ampliadas">
   <div class="photo-bar">
     <span id="position" aria-live="polite"></span>
