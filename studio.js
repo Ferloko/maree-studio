@@ -1,6 +1,8 @@
 import {withAlbum,copyFields,defaults,esc,api,formatDate} from './maree-data.js';
 const $=q=>document.querySelector(q);
 const page=document.body.dataset.page;
+const previewing=parent!==window&&new URLSearchParams(location.search).has('vista');
+let previewProject=0;
 document.addEventListener('error',event=>{
   const img=event.target;
   if(img instanceof HTMLImageElement&&img.src.startsWith('https://i.imgur.com/')){
@@ -111,7 +113,7 @@ function cursorTrail(){
   window.addEventListener('pagehide',clear);
   configure();
 }
-cursorTrail();
+if(!previewing)cursorTrail();
 
 let ticking=false;
 function syncScroll(){
@@ -361,7 +363,7 @@ function projectKeys(projects){
 }
 function showProject(projects,keys,brand){
   const params=new URLSearchParams(location.search);
-  const project=projects.find(p=>keys.get(p)===params.get('id'));
+  const project=previewing?projects[previewProject]:projects.find(p=>keys.get(p)===params.get('id'));
   const back=new URL('proyectos.html',location.href);
   if(params.has('ambiente'))back.searchParams.set('ambiente',params.get('ambiente'));
   $('#back').href=back.href;
@@ -495,9 +497,11 @@ async function refresh(){
   const data=await api('site').catch(()=>null);
   if(data||!signature)render(data?.content||defaults);
 }
-refresh();
-window.addEventListener('focus',refresh);
-if('BroadcastChannel' in window)new BroadcastChannel('maree-v2').onmessage=refresh;
+if(!previewing){
+  refresh();
+  window.addEventListener('focus',refresh);
+  if('BroadcastChannel' in window)new BroadcastChannel('maree-v2').onmessage=refresh;
+}
 form.onsubmit=async e=>{
   e.preventDefault();
   const output=form.querySelector('output'),button=form.querySelector('[type=submit]');
@@ -673,7 +677,43 @@ window.addEventListener('pageshow',e=>{if(e.persisted)identify().catch(()=>{})})
 const resume=new URL(location.href);
 const resumeId=resume.searchParams.get('ticket')||'';
 const returnTicket=/^[a-f0-9-]{36}$/.test(resumeId)?'ticket.html?id='+resumeId:'';
-if(resume.searchParams.has("activar")){resume.searchParams.delete("activar");history.replaceState(null,"",resume);openAccount(false,false,true)}else
+if(previewing){
+  form.hidden=false;invite.hidden=true;form.inert=true;account.inert=true;
+  document.addEventListener('click',e=>{
+    if(e.target.closest('a')){e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!document.querySelector('dialog[open]'))parent.document.querySelector('#expand[aria-pressed=true]')?.click();
+  });
+  let lastTarget='';
+  window.renderDraft=(draft,target)=>{
+    const {project,selector,index,story,popup}=target;
+    if(project!==previewProject){signature='';previewProject=project}
+    const next=JSON.stringify(target);
+    const reposition=next!==lastTarget;
+    lastTarget=next;
+    if(!popup&&consult.open)consult.close();
+    if(!story&&modal?.open)modal.close();
+    render(draft);
+    if(popup&&!consult.open)showRequest();
+    if(story&&draft.posts[index]){
+      const y=modal.scrollTop;
+      openItem(draft.posts[index]);
+      if(!reposition)modal.scrollTop=y;
+    }
+    if(selector==='.palette')document.querySelectorAll('.tones button')[index]?.click();
+    if(selector==='.advice'||selector==='#services'){
+      const detail=document.querySelectorAll(selector+' details')[index];
+      if(detail)detail.open=true;
+    }
+    if(!reposition||popup||story)return;
+    const el=selector==='.custom-section'?document.querySelectorAll(selector)[index]:
+      selector==='.advice'||selector==='#services'?document.querySelectorAll(selector+' details')[index]:selector?$(selector):null;
+    if(!el||el.closest('header,.hero')||el.matches('.hero'))window.scrollTo({top:0,behavior:'instant'});
+    else el.scrollIntoView({block:'center',behavior:'instant'});
+  };
+  parent.postMessage("maree-ready",location.origin);
+}else if(resume.searchParams.has("activar")){resume.searchParams.delete("activar");history.replaceState(null,"",resume);openAccount(false,false,true)}else
 if(resume.searchParams.has('asesoria')){
   resume.searchParams.delete('asesoria');history.replaceState(null,'',resume);beginRequest();
 }else if(resume.searchParams.has('registro')){

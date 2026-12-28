@@ -3,13 +3,37 @@
 <title>Reseñas | Mareé Studio</title>
 <link rel="icon" href="assets/concha.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="community.css">
 <script type="module" src="community.js"></script></head>
-<body class="community"><header><a href="index.html" class="logo"><img src="assets/concha.svg" alt=""><span>Mareé<small>Studio</small></span></a>
-<nav><a href="resenas.html">Reseñas</a><a href="perfil.html">Mis tickets</a></nav></header>
-<main><output id="notice" role="status">Cargando…</output>
-<section id="reviews" hidden><div class="intro"><div><small>Mareé Studio</small><h1>Reseñas</h1></div></div>
-<div class="columns"><div id="comments"></div><aside>
-<h2>Tu experiencia</h2><a class="action" id="login" href="index.html?cuenta=1&resena=1">Iniciar sesión para comentar</a>
-<form id="review" hidden><label>Valoración<select name="rating"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></label>
-<label>Reseña<textarea name="body" rows="5" required maxlength="800" placeholder="¿Qué cambió en tu espacio?"></textarea></label>
-<p>Se publicará con tu primer nombre. Podés editarla o eliminarla cuando quieras.</p>
-<button class="action">Publicar reseña</button><output role="status"></output></form></aside></div></section></main></body></html>
+<body class="community voices">
+<header><a href="index.html" class="logo"><img src="assets/concha.svg" alt=""><span>Mareé<small>Studio</small></span></a>
+<nav><a href="proyectos.html">Proyectos</a><a href="resenas.html" aria-current="page">Reseñas</a><a href="perfil.html" id="account-link">Mi cuenta</a></nav></header>
+<main>
+<section class="reviews-hero">
+  <img src="assets/costa.webp" alt="Sala de tonos naturales con luz de la costa" fetchpriority="high">
+  <div><span class="eyebrow">Mareé Studio</span><h1>Reseñas</h1>
+  <p>La experiencia de quienes nos abrieron las puertas de su casa.</p></div>
+</section>
+<output id="notice" role="status">Cargando reseñas…</output>
+<section id="reviews" hidden>
+  <div class="feedback-list">
+    <div class="review-heading"><h2>Experiencias</h2>
+      <select id="order" aria-label="Ordenar reseñas" hidden><option value="latest">Más recientes</option><option value="high">Mayor valoración</option><option value="low">Menor valoración</option></select>
+    </div>
+    <div id="summary" hidden></div><a id="share-link" href="#share">Escribir una reseña ↓</a>
+    <div id="comments"></div>
+  </div>
+  <aside id="share">
+    <h2>Tu experiencia</h2>
+    <p>¿Cómo fue trabajar con Astrid?</p>
+    <form id="review">
+      <fieldset><legend>Tu valoración</legend>
+        <div class="rating"></div><span id="score" aria-live="polite"></span>
+      </fieldset>
+      <label id="story" hidden>Tu reseña<textarea name="body" rows="4" required maxlength="800" placeholder="Contanos qué cambió en tu espacio…"></textarea><small>0 / 800</small></label>
+      <a class="action" id="login" href="index.html?cuenta=1&resena=1">Iniciar sesión para comentar</a>
+      <button class="action" hidden>Publicar reseña</button>
+      <small id="privacy">Tu reseña se publica con tu primer nombre.</small>
+      <output role="status"></output>
+    </form>
+  </aside>
+</section>
+</main></body></html>

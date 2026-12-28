@@ -10,7 +10,27 @@
 <div class="label">Modo creador</div><h1>Mi estudio</h1>
 <div id="tabs"></div>
 <output role="status" id="notice">Cargando el estudio…</output>
+<div class="editing-layout">
+<aside id="preview" hidden aria-label="Vista previa del borrador">
+  <div class="preview-head"><strong>Vista previa</strong><small id="draft-status">Publicado</small>
+    <button id="fold" aria-expanded="true" aria-controls="preview-content">Ocultar</button>
+  </div>
+  <div id="preview-content">
+    <div class="preview-bar">
+      <select id="preview-page" aria-label="Página de la vista previa">
+        <option value="index">Inicio</option><option value="proyectos">Proyectos</option><option value="proyecto">Ficha de proyecto</option>
+        <option value="servicios">Servicios</option><option value="estudio">El estudio</option><option value="diario">Diario</option>
+        <option value="contacto">Contacto</option><option value="consulta">Solicitar asesoría</option>
+      </select>
+      <button id="desktop" title="Escritorio" aria-label="Escritorio" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-5 0h10"/></svg></button>
+      <button id="mobile" title="Móvil" aria-label="Móvil" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 19h2"/></svg></button>
+      <button id="expand" title="Ampliar" aria-label="Ampliar" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+    </div>
+    <div id="stage"><iframe title="Vista previa del sitio" sandbox="allow-same-origin allow-scripts" referrerpolicy="no-referrer"></iframe></div>
+  </div>
+</aside>
 <section id="panel"></section>
+</div>
 </main>
 <dialog><button type="button" class="close" aria-label="Cerrar">×</button><div class="story"><h2>Biblioteca</h2><label>Subir una imagen<input type="file" id="upload" accept="image/jpeg,image/png,image/webp"></label><p role="status" id="feedback"></p><div id="library"></div></div></dialog>
 </body></html>

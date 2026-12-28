@@ -440,3 +440,69 @@ footer{justify-content:center;border-top:1px solid var(--line);color:var(--sub);
 }
 
 .ledger .ticket-open{display:inline-block}.ledger .ticket-open:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* Borrador y página a escala */
+.with-preview main{width:min(94%,1640px)}
+.with-preview .desk-cover{padding:12px 0 24px}
+.with-preview .desk-cover h1{font-size:clamp(36px,4vw,56px)}
+.with-preview .editing-layout{display:grid;grid-template-columns:minmax(370px,38%) minmax(0,1fr);align-items:start;gap:28px}
+.with-preview #panel{grid-area:1/1;min-width:0}
+.with-preview #panel>article{padding:20px;border-radius:12px;box-shadow:none}
+.with-preview .fields{grid-template-columns:minmax(0,1fr);gap:14px}
+.with-preview .fields .wide{grid-column:1/-1}
+.with-preview .swatch-edit{gap:10px;grid-template-columns:1fr 1fr}
+.with-preview .project-hero{height:180px}
+.with-preview .project-crumbs,.with-preview .tools{flex-wrap:wrap}
+.with-preview .project-page{margin:18px 8px 60px}
+.with-preview #panel .prop-title{font-size:38px}
+.with-preview .project-photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.with-preview .project-prop{grid-template-columns:110px minmax(0,1fr)}
+.with-preview .fields label:focus-within{color:#2d6142}
+.with-preview .fields :is(input,textarea):focus{outline:2px solid #8ca18d;outline-offset:1px}
+.with-preview .editing-layout:has(.folded){grid-template-columns:1fr}
+.with-preview .editing-layout:has(.folded) #panel{grid-area:auto}
+#preview{position:sticky;top:84px;grid-column:2;min-width:0;background:#f0efe9;border:1px solid #e1e1d8;padding:14px;border-radius:16px;z-index:3}
+#preview.folded{grid-column:1;padding:10px 14px}
+.preview-head,.preview-bar{display:flex;align-items:center;gap:9px}
+.preview-head{padding:0 3px 11px}
+.folded .preview-head{padding-bottom:0}
+.preview-head strong{font-weight:600;font-size:15px}
+#draft-status{font-size:12px;display:flex;align-items:center;gap:6px;color:#556052}
+#draft-status:before{content:'';width:7px;height:7px;background:#739070;border-radius:50%}
+body:has(.unsaved) #draft-status:before{background:#c48a41}
+#fold{font-size:13px;margin-left:auto;color:#576252}
+.preview-bar{padding:6px 8px;background:white;border-radius:10px;margin-bottom:12px}
+#preview-page{margin:0 auto 0 0;width:auto;min-width:0;max-width:55%;font-size:14px;font-weight:500;border:0;background:white;padding:5px;cursor:pointer}
+.preview-bar button{display:grid;place-items:center;width:34px;height:32px;border-radius:6px;color:#555d52}
+.preview-bar button:is(:hover,[aria-pressed=true]){background:#e5ece2;color:#233f31}
+.preview-bar svg{width:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.6}
+#stage{height:clamp(290px,min(46vw,100dvh - 222px),800px);position:relative;overflow:hidden}
+#stage iframe{display:block;position:absolute;top:50%;left:50%;transform-origin:center;border:0;border-radius:12px;background:#fff;transition:opacity .18s}
+.full-preview{overflow:hidden}
+#preview.large{position:fixed;inset:0;top:0;z-index:20;border-radius:0}
+.large #stage{height:calc(100dvh - 132px)}
+.large #fold{display:none}
+@media(max-width:980px){
+ #preview{top:116px}
+ .with-preview .editing-layout{gap:16px;grid-template-columns:minmax(310px,41%) minmax(0,1fr)}
+}
+@media(max-width:810px){
+ .with-preview .editing-layout{display:block}
+ #preview{padding:9px;top:108px;margin-bottom:18px;box-shadow:0 4px 12px #29291c0c}
+ .preview-head{padding-bottom:6px}
+ .preview-bar{margin-bottom:6px;padding:3px;gap:5px}
+ #stage{height:min(30dvh,55vw)}
+ .with-preview #panel :is(input,textarea,select,button){scroll-margin-top:calc(30dvh + 218px)}
+ .with-preview #panel>article{padding:14px}
+}
+@media(max-height:620px){#preview:not(.large){position:relative;top:auto}}
+.with-preview #panel>.tools{display:flex;flex-wrap:wrap;gap:8px}
+.with-preview #panel .tools>input[type=file]{max-width:100%}
+.with-preview #panel article:focus-within{border-color:#9eaf9f}
+@media(min-width:811px){
+ .with-preview:not(.full-preview) #preview:not(.folded){display:flex;flex-direction:column}
+ .with-preview .desk-cover{padding:6px 0 18px}
+ #stage{height:clamp(270px,min(43vw,100dvh - 300px),780px)}
+ .editing-project #stage{height:clamp(270px,min(43vw,100dvh - 217px),780px)}
+ .full-preview #stage{height:calc(100dvh - 132px)}
+}
