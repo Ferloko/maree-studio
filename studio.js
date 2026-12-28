@@ -17,7 +17,7 @@ const title=document.title.split(' | ')[0];
 const legacy={inicio:'index',astrid:'estudio',servicios:'servicios',contacto:'contacto',diario:'diario',proyectos:'proyectos'};
 const anchor=location.hash.slice(1);
 if(page==='index'&&Object.hasOwn(legacy,anchor)&&anchor!=='inicio'){
-  location.replace(legacy[anchor]+'.html');
+  location.replace('/'+legacy[anchor]);
 }
 const menu=$('#menu');
 const toggle=$('#toggle');
@@ -199,7 +199,7 @@ function renderRooms(projects){
     seen.add(category);
     const link=document.createElement('a');
     link.className='reveal';
-    link.href='proyectos.html?ambiente='+encodeURIComponent(category);
+    link.href='/proyectos?ambiente='+encodeURIComponent(category);
     link.innerHTML='<div><img loading="lazy" alt="" src="'+esc(images[0])+'"></div><span>'+esc(category)+'</span>';
     link.style.setProperty('--i',seen.size-1);
     rooms.append(link);
@@ -260,7 +260,7 @@ consult.querySelector('.close').onclick=()=>consult.close();
 consult.onclose=()=>{if(direct)direct.append(form)};
 consult.onclick=e=>{if(e.target===consult)consult.close()};
 document.addEventListener('click',e=>{
-  const link=e.target.closest('a[href^="contacto.html"]');
+  const link=e.target.closest('a[href^="/contacto"]');
   if(!link||link.closest('footer')||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.button!==0)return;
   e.preventDefault();
   const params=new URL(link.href).searchParams;
@@ -291,8 +291,8 @@ function sections(data){
   }
   if(page==='servicios'){
     $('#services').innerHTML=services.map(({name,tip},i)=>
-      '<details name="services" '+(i?'':'open')+'><summary>'+esc(name)+'</summary><p>'+esc(tip)+'</p><a class="text" href="contacto.html?servicio='+encodeURIComponent(name)+'">Solicitar este servicio</a></details>'
-    ).join('')||'<a class="text" href="contacto.html">Solicitar asesoría</a>';
+      '<details name="services" '+(i?'':'open')+'><summary>'+esc(name)+'</summary><p>'+esc(tip)+'</p><a class="text" href="/contacto?servicio='+encodeURIComponent(name)+'">Solicitar este servicio</a></details>'
+    ).join('')||'<a class="text" href="/contacto">Solicitar asesoría</a>';
   }
   if(page!=='index')return;
   $('.advice').hidden=!tips.length;
@@ -314,7 +314,7 @@ function sections(data){
     }));
     $('#paletteTip').textContent=p.tip;
     const servicio=services.find(s=>s.name==='Asesoría de estilo')?.name||'';
-    $('#paletteLink').href='contacto.html?'+new URLSearchParams({servicio,paleta:p.name,referencia:palettePrompt(p)});
+    $('#paletteLink').href='/contacto?'+new URLSearchParams({servicio,paleta:p.name,referencia:palettePrompt(p)});
   }
   tones.replaceChildren(...palettes.map(p=>{
     const b=document.createElement('button');
@@ -364,7 +364,7 @@ function projectKeys(projects){
 function showProject(projects,keys,brand){
   const params=new URLSearchParams(location.search);
   const project=previewing?projects[previewProject]:projects.find(p=>keys.get(p)===params.get('id'));
-  const back=new URL('proyectos.html',location.href);
+  const back=new URL('/proyectos',location.href);
   if(params.has('ambiente'))back.searchParams.set('ambiente',params.get('ambiente'));
   $('#back').href=back.href;
   $('#more').hidden=$('#ficha').hidden=!project;
@@ -417,7 +417,7 @@ function cards(target,list,journal=false,keys){
     else{
       const params=new URLSearchParams({id:keys.get(p)});
       if($('#category').value)params.set('ambiente',$('#category').value);
-      b.href='proyecto.html?'+params;
+      b.href='/proyecto?'+params;
     }
     box.append(b);
     observe(b);
@@ -516,7 +516,7 @@ form.onsubmit=async e=>{
     const ticket=await api('inquiries',{...Object.fromEntries(body),photos:refs});
     form.reset();$('.extras').open=false;output.textContent='Ticket #'+ticket.id.slice(0,8).toUpperCase()+' creado. ';
     const link=document.createElement('a');
-    link.href='ticket.html?id='+encodeURIComponent(ticket.id);
+    link.href='/ticket?id='+encodeURIComponent(ticket.id);
     link.textContent='Abrir conversación';link.style.textDecoration='underline';output.append(link);
     if('BroadcastChannel' in window)new BroadcastChannel('maree-v2').postMessage('inquiry');
   }catch(error){output.textContent='No se pudo confirmar el envío. '+error.message;if(error.message.includes('Iniciá sesión'))openAccount(true)}
@@ -588,7 +588,7 @@ async function beginRequest(){
     else form.scrollIntoView({block:'center'});
   }catch{openAccount(true)}
 }
-account.onclick=()=>identity?.signed?location.assign(identity.admin?"admin.html#tickets":"perfil.html"):openAccount(false);
+account.onclick=()=>identity?.signed?location.assign(identity.admin?"/admin#tickets":"/perfil"):openAccount(false);
 async function openAccount(requesting,signup=false,activating=false){
   pending=requesting;
   gate.showModal();
@@ -597,7 +597,7 @@ async function openAccount(requesting,signup=false,activating=false){
   try{
     await identify();
     if(identity.signed&&returnTicket){location.replace(returnTicket);return}
-    if(identity.signed){location.replace(requesting?"perfil.html#datos":"perfil.html");return}
+    if(identity.signed){location.replace(requesting?"/perfil#datos":"/perfil");return}
     else if(activating)display("activate");
     else if(signup)display('register');
     else display('login');
@@ -656,9 +656,9 @@ function display(mode){
       if(!identity.signed)throw Error('No se pudo verificar tu acceso. Intentá otra vez.');
       if(returnTicket){location.replace(returnTicket);return}
       if(pending&&identity.profile){gate.close();await beginRequest()}
-      else if(pending)location.assign("perfil.html#datos");
-      else if(identity.admin)location.assign('admin.html');
-      else location.assign(resume.searchParams.has("resena")?"resenas.html":"perfil.html");
+      else if(pending)location.assign("/perfil#datos");
+      else if(identity.admin)location.assign('/admin');
+      else location.assign(resume.searchParams.has("resena")?"/resenas":"/perfil");
     }catch(err){
       feedback.textContent=err.message;
       if(mode==='login'&&err.message==='Usuario o contraseña incorrectos.')
@@ -676,7 +676,7 @@ area.onclick=async e=>{
 window.addEventListener('pageshow',e=>{if(e.persisted)identify().catch(()=>{})});
 const resume=new URL(location.href);
 const resumeId=resume.searchParams.get('ticket')||'';
-const returnTicket=/^[a-f0-9-]{36}$/.test(resumeId)?'ticket.html?id='+resumeId:'';
+const returnTicket=/^[a-f0-9-]{36}$/.test(resumeId)?'/ticket?id='+resumeId:'';
 if(previewing){
   form.hidden=false;invite.hidden=true;form.inert=true;account.inert=true;
   document.addEventListener('click',e=>{
@@ -723,7 +723,7 @@ else identify().catch(()=>{});
 for(const target of [menu.querySelector('nav'),document.querySelector('footer')]){
   if(!target)continue;
   const reviews=document.createElement('a');
-  reviews.href='resenas.html';reviews.textContent='Reseñas';target.append(reviews);
+  reviews.href='/resenas';reviews.textContent='Reseñas';target.append(reviews);
 }
 const profileLink=document.createElement('a');
-profileLink.href='perfil.html';profileLink.textContent='Mi perfil';menu.querySelector('nav').append(profileLink);
+profileLink.href='/perfil';profileLink.textContent='Mi perfil';menu.querySelector('nav').append(profileLink);

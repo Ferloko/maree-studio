@@ -24,7 +24,7 @@ function changed(){
 window.addEventListener('beforeunload',e=>{if(dirty){draft();e.preventDefault();e.returnValue=true}});
 async function init(){
   try{
-    if(!(await api("account")).admin){location.replace("index.html?cuenta=1");return}
+    if(!(await api("account")).admin){location.replace("/?cuenta=1");return}
     const data=await api('admin');
     version=data.version;media=data.media.map(m=>'api/media/'+m.id);historyList=data.history;
     messages=await api('inquiries');
@@ -550,7 +550,7 @@ function setupCover(){
   let index=0;
   try{index=Math.max(0,choices.indexOf(localStorage.getItem('maree-desk-cover')))}catch{}
   const tools=element('div','cover-controls',cover);
-  const view=element('a','named',tools);view.href='index.html';view.target='_blank';view.rel='noopener';
+  const view=element('a','named',tools);view.href='/';view.target='_blank';view.rel='noopener';
   view.innerHTML=icon('arrow')+'Ver sitio';
   const paint=()=>cover.style.setProperty('--desk-photo','url("assets/'+choices[index]+'.webp")');
   paint();
@@ -564,7 +564,7 @@ function setupCover(){
 }
 setupCover();
 let searchTerm='',layout='list',order='recent',reverse=false,redrawTickets;
-function ticketURL(m){return 'ticket.html?id='+encodeURIComponent(m.id)}
+function ticketURL(m){return '/ticket?id='+encodeURIComponent(m.id)}
 function ticketLink(m,rows){
   const link=document.createElement('a');link.className='ticket-open';
   link.href=ticketURL(m);link.draggable=false;
@@ -807,7 +807,7 @@ function inbox(parent){
   redrawTickets=draw;draw();
 }
 async function copyLink(){
-  const url=new URL('contacto.html',location.href).href;
+  const url=new URL('/contacto',location.href).href;
   try{await navigator.clipboard.writeText(url);notify('Enlace de asesoría copiado.')}
   catch{window.prompt('Copiá el enlace de asesoría',url)}
 }
@@ -1075,7 +1075,7 @@ function point(page,selector='',index=0,story=false){
   if(popup)page='index';
   if(page!==destination.page){
     frame.style.opacity=0;
-    frame.src=page+'.html?vista=1';
+    frame.src=(page==='index'?'/':'/'+page)+'?vista=1';
   }
   destination={page,selector,index,story,popup};
   paintPreview();

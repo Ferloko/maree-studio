@@ -12,7 +12,7 @@ function submit(form,save){
   };
 }
 async function profile(account){
-  if(!account.signed){location.replace('index.html?cuenta=1');return}
+  if(!account.signed){location.replace('/?cuenta=1');return}
   const form=$('#details'),person=account.profile||{};
   const fields=form.elements,remove=$('#remove'),undo=$('#undo'),status=form.querySelector('output');
   let stored=person.avatar?'api/avatar?v='+person.avatar:'',pending='',deleting=false;
@@ -77,14 +77,14 @@ async function profile(account){
     $('#password').reset();
   });
   $('#exit').onclick=async()=>{
-    try{await api('logout',{});location.replace('index.html')}catch(e){notice.textContent=e.message}
+    try{await api('logout',{});location.replace('/')}catch(e){notice.textContent=e.message}
   };
   $('#profile').hidden=false;
   if(account.admin){
-    $('#tickets').innerHTML='<a class="row" href="admin.html#tickets">Gestionar tickets y archivo ↗</a><a class="row" href="admin.html">Abrir el estudio ↗</a>';
+    $('#tickets').innerHTML='<a class="row" href="/admin#tickets">Gestionar tickets y archivo ↗</a><a class="row" href="/admin">Abrir el estudio ↗</a>';
   }else{
     const rows=person.name?await api('mine'):[];
-    $('#tickets').innerHTML=rows.map(t=>'<a class="row" href="ticket.html?id='+encodeURIComponent(t.id)+'"><div><small>'+esc(t.status)+' · '+formatDate(t.updated||t.created)+'</small>'+esc(t.service||t.type)+'</div>↗</a>').join('')||'No tenés asesorías abiertas.';
+    $('#tickets').innerHTML=rows.map(t=>'<a class="row" href="/ticket?id='+encodeURIComponent(t.id)+'"><div><small>'+esc(t.status)+' · '+formatDate(t.updated||t.created)+'</small>'+esc(t.service||t.type)+'</div>↗</a>').join('')||'No tenés asesorías abiertas.';
   }
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -100,7 +100,7 @@ async function reviews(account){
   $('#story').hidden=submitButton.hidden=!canPost;
   if(account.signed){
     $('#account-link').textContent='Mis tickets';
-    login.href='perfil.html#datos';login.textContent='Completar mi perfil';
+    login.href='/perfil#datos';login.textContent='Completar mi perfil';
   }
   const star='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.6 22 9.4 16.8 14.3 18.1 21.5 12 18 5.9 21.5 7.2 14.3 2 9.4 9 8.6Z"/></svg>';
   const labels=['','Muy mala','Mala','Regular','Buena','Excelente'];

@@ -35,7 +35,8 @@ const types={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8'
 createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://'+req.headers.host);
-    const path=url.pathname==='/'?'/index.html':url.pathname;
+    const route=url.pathname==='/'?'/index':url.pathname;
+    const path=/^\/(index|servicios|proyectos|proyecto|estudio|diario|contacto|admin|ticket|perfil|resenas)$/.test(route)?route+'.html':route;
     const identity=auth.session(req);
     const {admin,user}=identity;
     res.setHeader('X-Content-Type-Options','nosniff');

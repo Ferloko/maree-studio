@@ -48,6 +48,7 @@ test('Mareé Studio',async t=>{
     const access=await request('account');
     assert.equal((await access.json()).signed,false);
     assert.match(access.headers.get('cache-control'),/no-store/);
+    assert.equal((await fetch(base+'admin')).status,401);
     const denied=await fetch(base+'admin.html');
     assert.equal(denied.status,401);
 
@@ -60,17 +61,17 @@ test('Mareé Studio',async t=>{
     const pages=['index','proyectos','proyecto','servicios','estudio','diario','contacto'];
     const titles=new Set();
     for(const page of pages){
-      const res=await fetch(base+page+'.html');
+      const res=await fetch(base+(page==='index'?'':page));
       assert.equal(res.status,200);
       const html=await res.text();
-      assert.ok(!html.includes('admin.html'));
+      assert.ok(!html.includes('href="/admin'));
       assert.ok(html.includes('data-page="'+page+'"'));
       assert.equal(html.includes('class="hero"'),page==='index');
       assert.equal(html.includes('id="directForm"'),page==='contacto');
       assert.equal(html.match(/<h1\b/g)?.length,1);
       titles.add(html.match(/<title>(.*?)<\/title>/)[1]);
       const nav=html.match(/<nav\b[\s\S]*?<\/nav>/)[0];
-      for(const to of pages.filter(to=>to!=='proyecto'))assert.ok(nav.includes('href="'+to+'.html"'));
+      for(const to of pages.filter(to=>to!=='proyecto'))assert.ok(nav.includes('href="/'+(to==='index'?'':to)+'"'));
       assert.ok(!nav.includes('href="#'));
     }
     assert.equal(titles.size,pages.length);

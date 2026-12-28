@@ -4,8 +4,8 @@ const $=id=>document.getElementById(id);
 const id=new URLSearchParams(location.search).get('id')||'';
 const valid=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/.test(value);
 const path='tickets/'+id;
-const urlFor=id=>'ticket.html?id='+encodeURIComponent(id);
-const login='index.html?cuenta=1&ticket='+encodeURIComponent(id);
+const urlFor=id=>'/ticket?id='+encodeURIComponent(id);
+const login='/?cuenta=1&ticket='+encodeURIComponent(id);
 const media=new Map(),queue=[];
 let ticket,lastMessage=0,lastEvent=0,refreshing,activePhoto=0,busy=false,stopped=false;
 let savedStatus,savedNotes;
@@ -24,7 +24,7 @@ function failure(message,signIn=false){
   $('workspace').hidden=true;$('copy').hidden=true;$('siblings').hidden=true;
   if($('viewer').open)$('viewer').close();
   $('waiting').hidden=false;$('waiting').textContent=message;
-  node($('waiting'),'a','',signIn?'Iniciar sesión':'Volver a mi cuenta').href=signIn?login:'perfil.html';
+  node($('waiting'),'a','',signIn?'Iniciar sesión':'Volver a mi cuenta').href=signIn?login:'/perfil';
 }
 function timestamp(date){
   return new Date(date).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
@@ -49,7 +49,7 @@ function build(t){
     else dd.textContent=value;
   }
   if(t.admin){
-    $('back').href='admin.html#tickets';$('back').querySelector('span').textContent='Tickets';
+    $('back').href='/admin#tickets';$('back').querySelector('span').textContent='Tickets';
     $('management').hidden=false;
     for(const stage of stages)$('status').add(new Option(stage,stage));
     $('draft').placeholder=info.internal?'Escribí una nota interna…':'Escribí un mensaje para '+info.name+'…';
