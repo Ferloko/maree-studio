@@ -9,7 +9,12 @@
 <section id="profile" hidden>
 <div class="intro"><div id="portrait"></div><div><small>Mi perfil</small><h1></h1></div><button id="exit">Cerrar sesión</button></div>
 <div class="columns">
-<div><h2>Mis tickets</h2><div id="tickets"></div><a class="action" href="/?asesoria=1">Nueva asesoría ↗</a></div>
+<section class="inbox">
+  <div class="inbox-head"><h2>Mis tickets <span id="total" hidden></span></h2>
+    <a class="action" href="/?asesoria=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Nueva asesoría</a>
+  </div>
+  <div id="tickets"></div>
+</section>
 <section id="datos" aria-labelledby="personal-title">
 <h2 id="personal-title">Datos personales</h2>
 <form id="details">

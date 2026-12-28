@@ -84,7 +84,17 @@ async function profile(account){
     $('#tickets').innerHTML='<a class="row" href="/admin#tickets">Gestionar tickets y archivo ↗</a><a class="row" href="/admin">Abrir el estudio ↗</a>';
   }else{
     const rows=person.name?await api('mine'):[];
-    $('#tickets').innerHTML=rows.map(t=>'<a class="row" href="/ticket?id='+encodeURIComponent(t.id)+'"><div><small>'+esc(t.status)+' · '+formatDate(t.updated||t.created)+'</small>'+esc(t.service||t.type)+'</div>↗</a>').join('')||'No tenés asesorías abiertas.';
+    $('#total').textContent=rows.length;
+    $('#total').hidden=false;
+    $('#tickets').innerHTML=rows.map(t=>`
+      <a class="case" href="/ticket?id=${encodeURIComponent(t.id)}">
+        <span class="case-meta"><span class="ticket-badge" data-state="${esc(t.status)}">${esc(t.status)}</span>
+          <small>#${esc(t.id.slice(0,8).toUpperCase())}</small></span>
+        <strong>${esc(t.service||t.type||'Asesoría')}</strong>
+        ${t.message?'<span class="excerpt">'+esc(t.message)+'</span>':''}
+        <small class="case-date">${t.updated?'Último mensaje':'Solicitud'} · ${formatDate(t.updated||t.created)}</small>
+        <span class="open-case"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
+      </a>`).join('')||'<div class="empty-cases">No tenés asesorías abiertas.</div>';
   }
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

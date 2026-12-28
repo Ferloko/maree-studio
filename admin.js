@@ -731,7 +731,6 @@ function inbox(parent){
   const bottom=element('div','db-bottom',space);
   const total=element('span','',bottom);total.setAttribute('role','status');
   if(tab===0)bottom.append(control('right','Ver todos los tickets',async()=>{filter=searchTerm='';await navigate(1)},true));
-  else if(messages.length)bottom.append(control('link','Copiar enlace de asesoría',copyLink,true));
   const options=[['','Abiertos'],[stages[0],'Pendientes'],['active','En curso'],[stages[4],'Archivo']];
   if(tab)options.splice(2,1,...stages.slice(1,4).map(s=>[s,s]));
   if(!options.some(([value])=>filter===value))filter='';
@@ -760,8 +759,8 @@ function inbox(parent){
       const empty=element('div','empty-inbox',result);
       empty.innerHTML=icon(messages.length?'search':'mail');
       element('strong','',empty).textContent=query?'Sin coincidencias':filter?'Sin tickets en '+buttons.find(([k])=>k===filter)[1].firstChild.textContent.toLowerCase():'Tu bandeja está al día';
-      element('p','',empty).textContent=query||filter?'Probá con otro nombre o estado.':'Creá un ticket interno o compartí el enlace de asesoría.';
-      empty.append(query||filter?action('Limpiar filtros',()=>{filter=search.value=searchTerm='';draw()}):control('link','Copiar enlace de asesoría',copyLink,true));
+      element('p','',empty).textContent=query||filter?'Probá con otro nombre o estado.':'Acá vas a ver las nuevas solicitudes.';
+      if(query||filter)empty.append(action('Limpiar filtros',()=>{filter=search.value=searchTerm='';draw()}));
       return;
     }
     if(layout==='board'){
@@ -805,11 +804,6 @@ function inbox(parent){
     }
   }
   redrawTickets=draw;draw();
-}
-async function copyLink(){
-  const url=new URL('/contacto',location.href).href;
-  try{await navigator.clipboard.writeText(url);notify('Enlace de asesoría copiado.')}
-  catch{window.prompt('Copiá el enlace de asesoría',url)}
 }
 function history(){
   const tools=element('div','tools');
