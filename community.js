@@ -14,28 +14,62 @@ function submit(form,save){
 async function profile(account){
   if(!account.signed){location.replace('index.html?cuenta=1');return}
   const form=$('#details'),person=account.profile||{};
-  const title=person.name||'Astrid';
-  $('h1').textContent=title;
-  $('#portrait').textContent=title[0].toUpperCase();
-  const preview=src=>{const img=new Image();img.alt='';img.src=src;$('#portrait').replaceChildren(img)};
-  if(person.avatar)preview('api/avatar?v='+person.avatar);
-  const remove=$('#remove');
-  remove.hidden=!person.avatar;
-  remove.onclick=async()=>{
-    if(!confirm('¿Quitar tu foto de perfil?'))return;
-    try{await api('avatar',{},'DELETE');location.reload()}catch(e){notice.textContent=e.message}
+  const fields=form.elements,remove=$('#remove'),undo=$('#undo'),status=form.querySelector('output');
+  let stored=person.avatar?'api/avatar?v='+person.avatar:'',pending='',deleting=false;
+  function portrait(el,src,name){
+    el.textContent=(name||'Astrid').trim().split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase();
+    if(src){
+      const img=new Image();img.alt='';img.src=src;el.replaceChildren(img);
+    }
+  }
+  function changed(){
+    status.textContent='';
+    undo.hidden=!(pending||deleting||fields.name.value!==(person.name||'')||fields.phone.value!==(person.phone||''));
+  }
+  function draw(){
+    const src=deleting?'':pending||stored;
+    portrait($('#photo-sample'),src,person.name);
+    $('#upload-label').textContent=src?'Cambiar foto':'Subir foto';
+    remove.hidden=!src;
+    changed();
+  }
+  function resetPhoto(){
+    if(pending)URL.revokeObjectURL(pending);
+    pending='';deleting=false;fields.photo.value='';
+  }
+  function restore(){
+    resetPhoto();
+    fields.name.value=person.name||'';
+    fields.phone.value=person.phone||'';
+    fields.email.value=account.email;
+    $('h1').textContent=person.name||'Astrid';
+    portrait($('#portrait'),stored,person.name);
+    draw();undo.hidden=true;
+  }
+  restore();
+  undo.onclick=restore;
+  remove.onclick=()=>{resetPhoto();deleting=!!stored;draw()};
+  fields.name.oninput=fields.phone.oninput=changed;
+  fields.photo.onchange=()=>{
+    const file=fields.photo.files[0];
+    if(!file)return;
+    if(pending)URL.revokeObjectURL(pending);
+    pending='';deleting=false;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>26214400||!file.size){
+      resetPhoto();draw();status.textContent='Elegí una imagen JPG, PNG o WebP de hasta 25 MB.';return;
+    }
+    pending=URL.createObjectURL(file);draw();
   };
-  const fields=form.elements;
-  fields.name.value=person.name||'';
-  fields.phone.value=person.phone||'';
-  fields.email.value=account.email;
-  fields.photo.onchange=()=>{if(fields.photo.files.length)preview(URL.createObjectURL(fields.photo.files[0]))};
   submit(form,async({name,phone,photo})=>{
-    if(!name.trim()||!phone.trim())throw Error('Completá tu nombre y teléfono.');
-    if(photo.size)await api('avatar',photo);
-    await api('profile',{name,phone});
-    $('h1').textContent=name.trim();
-    if(photo.size){remove.hidden=false;fields.photo.value=''}
+    name=name.trim();phone=phone.trim();
+    if(!name||!phone)throw Error('Completá tu nombre y teléfono.');
+    if(name!==person.name||phone!==person.phone){
+      await api('profile',{name,phone});
+      person.name=name;person.phone=phone;$('h1').textContent=name;
+    }
+    if(deleting){await api('avatar',{},'DELETE');stored=''}
+    else if(photo.size)stored='api/avatar?v='+(await api('avatar',photo)).id;
+    restore();
   });
   submit($('#password'),async({password,next,repeat})=>{
     if(next!==repeat)throw Error('Las contraseñas no coinciden.');

@@ -112,3 +112,56 @@
 @media(max-width:800px){
  #reviews:has(#summary:not([hidden])) #share-link{display:block;font-size:14px;text-decoration:underline;text-underline-offset:4px;margin:16px 0}
 }
+
+/* Perfil */
+#profile .columns{grid-template-columns:minmax(0,1fr) minmax(410px,46%);gap:6vw;align-items:start}
+#datos{--pad:clamp(22px,2.6vw,38px);background:#fff;border:1px solid #e4e5dc;box-shadow:0 10px 36px #3f443409;border-radius:20px;padding:var(--pad) var(--pad) 0}
+#datos h2{font-size:clamp(32px,2.7vw,40px);margin-bottom:22px}
+#datos svg{height:18px;width:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#datos form{grid-template-columns:minmax(0,1fr);gap:17px}
+#datos .photo-control{position:relative;min-height:76px;padding:9px 0 8px 94px;display:flex;align-items:center;align-content:center;flex-wrap:wrap;gap:4px 14px;margin-bottom:8px}
+#photo-sample,#photo-sample img{width:76px;height:76px;display:grid;place-items:center;object-fit:cover;border-radius:50%;background:#e5ebdf;font:500 32px var(--serif);letter-spacing:-.04em}
+#photo-sample{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+#datos .camera{position:absolute;left:51px;top:calc(50% + 10px);border:3px solid white;background:#405348;color:white;border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+#datos .camera svg{width:14px}
+#datos .upload{cursor:pointer;display:flex;align-items:center}
+#datos .upload strong{border:1px solid #d7ddd4;background:#fafbf8;border-radius:9px;padding:8px 13px;line-height:1.3;font-size:14px;font-weight:600;transition:background .18s}
+#datos .upload:hover strong{background:#e7ede3}
+#datos .upload:focus-within strong{outline:2px solid #719076}
+#datos input[type=file]{width:1px;height:1px;position:absolute;clip-path:inset(50%);padding:0;border:0;margin:0}
+#datos .photo-control small{flex:1 0 100%;font-size:12px;color:#687167}
+#datos #remove,#datos #undo{font:500 13px/1.4 'DM Sans',sans-serif;color:#8e4d41;padding:8px 0;text-decoration:none}
+#datos #remove:hover,#datos #undo:hover{text-decoration:underline}
+#datos form label{font-weight:500;font-size:14px;color:#34443b}
+#datos input:not([type=file]){font-size:15px;line-height:1.4;border:1px solid #dfe2db;border-radius:10px;padding:12px 13px;color:#28362d;margin-top:6px;transition:border-color .18s,box-shadow .18s}
+#datos input:not([type=file]):focus{outline:none;border-color:#728c79;box-shadow:0 0 0 3px #758e751c}
+#datos .input-icon{position:relative;display:block}
+#datos .input-icon svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#738175;pointer-events:none}
+#datos .input-icon input{padding-left:44px}
+#datos .input-icon .locked{left:auto;right:14px;width:16px}
+#datos .input-icon input[readonly]{padding-right:39px;background:#f5f6f2;color:#637064}
+#datos .save-line,#datos .action{display:flex;align-items:center;justify-content:center;gap:10px}
+#datos .save-line{margin-top:5px;gap:19px}
+#datos #undo{color:#536455}
+#datos .action{flex:1;border-radius:10px;font-size:14px;min-height:48px;padding:12px 10px}
+#datos output{font-size:14px;line-height:1.5}
+#datos output:empty{display:none}
+#datos details{margin:25px 0 0;border:0;border-top:1px solid #e6e7df}
+#datos summary{font:500 15px/1.4 'DM Sans',sans-serif;letter-spacing:0;text-decoration:none;margin:0;padding:21px 0;gap:10px;justify-content:flex-start}
+#datos summary:after{display:none}
+#datos summary svg{margin:0;transition:transform .2s}
+#datos summary svg:last-child{margin-left:auto}
+#datos details[open] summary svg:last-child{transform:rotate(180deg)}
+#password{padding-bottom:var(--pad)}
+@media(prefers-reduced-motion:no-preference){#datos details[open] form,#datos output:not(:empty){animation:appear .25s ease-out}}
+@media(max-width:820px){#profile .columns{grid-template-columns:100%;gap:36px}}
+@media(max-width:520px){
+ #datos{--pad:19px;border-radius:16px}
+ #datos .photo-control{padding-left:73px;min-height:60px;gap:5px 11px;padding-block:0}
+ #photo-sample,#photo-sample img{width:60px;height:60px;font-size:25px}
+ #datos .camera{left:37px;top:calc(50% + 6px);width:26px;height:26px;border-width:2px}
+ #datos .upload strong{font-size:13px;padding:8px 10px}
+ #datos input:not([type=file]){font-size:16px}
+ #datos .photo-control small{font-size:11px}
+}
+@media(max-width:370px){#datos .photo-control{gap:1px 8px}#datos .save-line{gap:9px;flex-wrap:wrap}#datos .action svg{display:none}}
